@@ -8,6 +8,8 @@ Management app for Algerian tutoring centres (écoles de soutien): students, gro
 
 This code matches the production deployment of Dec 10, 2026 file for file.
 
+**Deploys:** the repo is linked to the Vercel project `daftar`. Every push to `main` goes live on production automatically.
+
 ```bash
 npm install
 npm run dev
