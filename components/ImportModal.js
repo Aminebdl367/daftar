@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import Modal from "./Modal";
 import Icon from "./Icon";
+import Illustration from "./Illustration";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/app";
@@ -96,9 +97,15 @@ export default function ImportModal({ groups, students, onClose, onDone }) {
 
   return (
     <Modal title={t.importTitle} onClose={onClose}>
+      <ol className="steps">
+        <li className={rows ? "done" : "on"}><span>{rows ? <Icon name="check" size={14} /> : 1}</span>{t.stepFile}</li>
+        <li className={rows ? "on" : ""}><span>2</span>{t.stepColumns}</li>
+        <li><span>3</span>{t.stepImport}</li>
+      </ol>
       {!rows && (
         <>
-          <p className="lbl" style={{ marginTop: 0 }}>{t.importHint}</p>
+          <div className="imp-art"><Illustration name="sheet" height={104} /></div>
+          <p className="lbl" style={{ marginTop: 0, textAlign: "center" }}>{t.importHint}</p>
           <label className="filepick">
             <Icon name="upload" size={22} /><span>{t.chooseFile}</span>
             <input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={onFile} />
@@ -124,9 +131,13 @@ export default function ImportModal({ groups, students, onClose, onDone }) {
           </div>
           {plan && (
             <div className="preview">
-              <p><b>{t.previewN(plan.out.length)}</b>{plan.skipped ? ` · ${t.skipN(plan.skipped)}` : ""}</p>
-              {plan.missing.map((m) => <p key={m} className="lbl"><Icon name="alert" size={14} /> {t.groupNotFound(m)}</p>)}
+              <div className="chips">
+                <span className="tag paid"><Icon name="students" />{t.previewN(plan.out.length)}</span>
+                {!!plan.skipped && <span className="tag">{t.skipN(plan.skipped)}</span>}
+                {plan.missing.map((m) => <span key={m} className="tag due"><Icon name="alert" />{t.groupNotFound(m)}</span>)}
+              </div>
               <table className="mini">
+                <thead><tr><th>{t.colName}</th><th>{t.colPhone}</th><th>{t.colLevel}</th><th>{t.colGroup}</th></tr></thead>
                 <tbody>
                   {plan.out.slice(0, 8).map((p, i) => (
                     <tr key={i}><td>{p.name}</td><td dir="ltr">{p.phone}</td><td>{t.levels[p.level]}</td><td>{p.gids.map((g) => groups.find((x) => x.id === g)?.subject).join(", ")}</td></tr>

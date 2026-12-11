@@ -8,7 +8,7 @@ import { cardCode, currentMonth, parentUrl } from "@/lib/utils";
 import Icon from "@/components/Icon";
 import QR from "@/components/QR";
 import { Mark } from "@/components/Illustration";
-import { Empty, ErrorBox, Loading, PageHead } from "@/components/ui";
+import { Avatar, Empty, ErrorBox, Hero, Loading } from "@/components/ui";
 
 // Printable student cards (credit-card size, 10 per A4 sheet). The QR holds the student's private link:
 // a parent who scans it sees the follow-up page, and staff scan it on the Attendance page.
@@ -29,9 +29,9 @@ export default function Cards() {
   return (
     <>
       <div className="no-print">
-        <PageHead icon="cards" title={t.cards} sub={t.cardsHint}>
+        <Hero art="idcard" title={t.cards} sub={t.cardsHint}>
           <button className="pri" disabled={!list.length} onClick={() => window.print()}><Icon name="print" size={18} />{t.print} ({list.length})</button>
-        </PageHead>
+        </Hero>
         <div className="tools">
           <select value={gf} onChange={(e) => setGf(e.target.value)} aria-label={t.group}>
             <option value="all">{t.allGroups}</option>
@@ -49,11 +49,13 @@ export default function Cards() {
               <div className="idtop"><Mark size={22} reversed /><span>{centre.name}{centre.city ? ` · ${centre.city}` : ""}</span></div>
               <div className="idbody">
                 <div className="idtxt">
+                  <Avatar name={s.name} size={30} />
                   <b>{s.name}</b>
                   <span>{t.levels[s.level]}</span>
                   {!!subj.length && <span className="idsubj">{subj.join(" · ")}</span>}
                 </div>
                 <div className="idqr">
+                  <small className="idscan">{t.scanMe}</small>
                   <QR text={parentUrl(s.parent_token)} size={96} label={s.name} />
                   <small dir="ltr">{cardCode(s.parent_token)}</small>
                 </div>

@@ -7,7 +7,8 @@ import { fmt, monthLabel, shortDate } from "@/lib/utils";
 import Icon, { subjectIcon } from "@/components/Icon";
 import { Mark } from "@/components/Illustration";
 import LangSwitch from "@/components/LangSwitch";
-import { Loading } from "@/components/ui";
+import { Avatar, Loading, Ring } from "@/components/ui";
+import Illustration from "@/components/Illustration";
 
 // What a parent sees from the link sent on WhatsApp (or the card's QR): one child, no account, no app.
 // The data comes from one database function that only answers for this link's student.
@@ -42,31 +43,58 @@ export default function ParentPage() {
         <LangSwitch />
       </header>
       <main className="wrap">
-        <div className="hello"><div><p className="lbl">{t.parentTitle}</p><h1>{v.student.name}</h1><p className="lbl">{t.levels[v.student.level]}</p></div></div>
+        <div className="hello hero kid">
+          <Avatar name={v.student.name} size={56} />
+          <div>
+            <p className="lbl eyebrow">{t.parentTitle}</p>
+            <h1>{v.student.name}</h1>
+            <p className="lbl">{t.levels[v.student.level]} · {v.groups.length} {t.groups.toLowerCase()}</p>
+          </div>
+          <Illustration name={owed ? "phone" : "done"} height={96} />
+        </div>
         <div className="grid">
-          <div className={`card stat`}>
-            <span className={`stat-ico ${owed ? "bad" : "ok"}`}><Icon name={owed ? "alert" : "check"} /></span>
+          <div className={`card stat owedcard ${owed ? "bad" : "ok"}`}>
+            <span className={`stat-ico ${owed ? "bad" : "ok"}`}><Icon name={owed ? "clock" : "check"} /></span>
             <div>
               <div className="lbl">{t.owed}</div>
-              <div className="kpi" style={{ color: owed ? "var(--bad)" : "var(--ok)" }}>{fmt(owed)} {t.da}</div>
-              {!owed && <div className="lbl">{t.allPaidParent}</div>}
+              <div className="kpi" style={{ color: owed ? "var(--bad)" : "var(--ok)" }}>{owed ? `${fmt(owed)} ${t.da}` : t.balanceOk}</div>
+              <div className="lbl">{owed ? t.nMonths(new Set(v.unpaid.map((u) => u.month)).size) : t.allPaidParent}</div>
             </div>
           </div>
           <div className="card stat">
-            <span className="stat-ico ok"><Icon name="attendance" /></span>
-            <div><div className="lbl">{t.attendance60}</div>
+            <Ring value={v.attendance.length ? (present / v.attendance.length) * 100 : 0} size={76} tone={!v.attendance.length || present / v.attendance.length >= 0.8 ? "ok" : present / v.attendance.length >= 0.6 ? "due" : "bad"}>
+              {v.attendance.length ? undefined : "—"}
+            </Ring>
+            <div><div className="lbl">{t.attendanceRate}</div>
               <div className="kpi">{v.attendance.length ? `${present}/${v.attendance.length}` : "—"}</div>
               <div className="lbl">{v.attendance.length ? t.presentOf(present, v.attendance.length) : t.noAttendanceYet}</div></div>
           </div>
           {!!v.unpaid.length && (
             <div className="card full">
-              <h3><Icon name="clock" size={18} />{t.totalOwed}</h3>
-              {v.unpaid.map((u) => (
-                <div className="row" key={`${u.group_id}|${u.month}`}>
-                  <span className="grow"><b>{G[u.group_id]?.subject}</b><br /><span className="lbl" style={{ textTransform: "capitalize" }}>{monthLabel(u.month, lang)}</span></span>
-                  <span className="tag due">{fmt(u.fee - u.paid)} {t.da}</span>
-                </div>
-              ))}
+              <h3><Icon name="clock" size={18} />{t.monthsOwed}</h3>
+              <div className="monthchips">
+                {v.unpaid.map((u) => (
+                  <span className="mchip" key={`${u.group_id}|${u.month}`}>
+                    <span className="subj"><Icon name={subjectIcon(G[u.group_id]?.subject)} size={18} /></span>
+                    <span><b style={{ textTransform: "capitalize" }}>{monthLabel(u.month, lang)}</b><br /><span className="lbl">{G[u.group_id]?.subject}</span></span>
+                    <b className="num">{fmt(u.fee - u.paid)} {t.da}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {!!v.attendance.length && (
+            <div className="card full">
+              <h3><Icon name="attendance" size={18} />{t.lastSessions}</h3>
+              <div className="dots">
+                {[...v.attendance].reverse().map((a) => (
+                  <span key={`${a.group_id}|${a.day}`} className={`dotday ${a.present ? "p" : "a"}`} title={`${shortDate(a.day, lang)} · ${G[a.group_id]?.subject || ""} · ${a.present ? t.present : t.absent}`}>
+                    <Icon name={a.present ? "check" : "x"} size={14} />
+                    <small>{shortDate(a.day, lang)}</small>
+                  </span>
+                ))}
+              </div>
+              <div className="legend"><span><i className="dot seg-ok" />{t.present}</span><span><i className="dot seg-bad" />{t.absent}</span></div>
             </div>
           )}
           <div className="card full">
@@ -75,36 +103,25 @@ export default function ParentPage() {
               <div className="row" key={g.id}>
                 <span className="subj"><Icon name={subjectIcon(g.subject)} /></span>
                 <span className="grow"><b>{g.subject}</b><br />
-                  <span className="lbl">{(g.days || []).map((d) => t.days[d]).join(" / ")} {g.start_time ? g.start_time.slice(0, 5) : ""}{g.teacher ? ` · ${g.teacher}` : ""}{g.room ? ` · ${g.room}` : ""}</span></span>
-                <span className="lbl">{fmt(g.fee)} {t.perMonth}</span>
+                  <span className="lbl meta"><Icon name="calendar" size={14} />{(g.days || []).map((d) => t.days[d]).join(" / ")} {g.start_time ? g.start_time.slice(0, 5) : ""}{g.teacher ? <> · <Icon name="teachers" size={14} />{g.teacher}</> : null}{g.room ? <> · <Icon name="door" size={14} />{g.room}</> : null}</span></span>
+                <span className="tag">{fmt(g.fee)} {t.perMonth}</span>
               </div>
             ))}
           </div>
-          {!!v.attendance.length && (
-            <div className="card full">
-              <h3><Icon name="attendance" size={18} />{t.attendance60}</h3>
-              <div className="chips">
-                {v.attendance.map((a) => (
-                  <span key={`${a.group_id}|${a.day}`} className={`tag ${a.present ? "paid" : "due"}`}>
-                    <Icon name={a.present ? "check" : "x"} />{shortDate(a.day, lang)} · {G[a.group_id]?.subject || ""}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
           {!!v.payments.length && (
             <div className="card full">
               <h3><Icon name="receipt" size={18} />{t.payHistory}</h3>
               {v.payments.map((p) => (
                 <div className="row" key={p.receipt_no}>
-                  <span className="grow"><b>{G[p.group_id]?.subject || ""}</b><br /><span className="lbl"><span style={{ textTransform: "capitalize" }}>{monthLabel(p.month, lang)}</span> · {t.receiptNo} {p.receipt_no} · {shortDate(p.paid_on, lang)}</span></span>
+                  <span className="subj paidtile"><Icon name="receipt" size={18} /></span>
+                  <span className="grow"><b style={{ textTransform: "capitalize" }}>{monthLabel(p.month, lang)}</b> · {G[p.group_id]?.subject || ""}<br /><span className="lbl">{t.receiptNo} {p.receipt_no} · {shortDate(p.paid_on, lang)}</span></span>
                   <span className="tag paid"><Icon name="check" />{fmt(p.amount)} {t.da}</span>
                 </div>
               ))}
             </div>
           )}
         </div>
-        <p className="lbl" style={{ textAlign: "center", marginTop: 24 }}>{t.madeWith}</p>
+        <p className="lbl madewith"><Mark size={18} />{t.madeWith}</p>
       </main>
     </>
   );

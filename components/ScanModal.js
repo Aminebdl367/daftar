@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal";
 import Icon from "./Icon";
+import Illustration from "./Illustration";
 import { useI18n } from "@/lib/i18n";
 import { cardCode } from "@/lib/utils";
 
@@ -60,9 +61,15 @@ export default function ScanModal({ students, others, onScan, onFinish, onClose 
       {supported ? (
         <>
           <p className="lbl" style={{ marginTop: 0 }}>{t.scanHint}</p>
-          <video ref={video} className="scanview" playsInline muted />
+          <div className="scanbox">
+            <video ref={video} className="scanview" playsInline muted />
+            <span className="finder" aria-hidden="true"><i /></span>
+            <span className="scancount"><Icon name="check" size={16} />{seen.length}</span>
+          </div>
         </>
-      ) : <p className="lbl" style={{ marginTop: 0 }}>{t.noCamera}</p>}
+      ) : (
+        <div className="emptybox compact"><Illustration name="idcard" height={96} /><p className="lbl">{t.noCamera}</p></div>
+      )}
       <form className="codeline" onSubmit={(e) => { e.preventDefault(); handle(code); setCode(""); }}>
         <input dir="ltr" aria-label={t.cardCode} placeholder={cardCode("a1b2c3d4")} value={code} maxLength={8} autoCapitalize="characters" onChange={(e) => setCode(e.target.value.replace(/[^0-9a-f]/gi, ""))} />
         <button type="submit" disabled={code.length !== 8}><Icon name="check" size={18} />{t.typeCode}</button>

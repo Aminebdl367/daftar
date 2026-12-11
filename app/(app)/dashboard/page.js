@@ -6,7 +6,7 @@ import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
 import { useLoad, must } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
-import { currentMonth, fmt, monthLabel, monthRange } from "@/lib/utils";
+import { currentMonth, fmt, monthLabel, monthRange, shortMonth } from "@/lib/utils";
 import { loadOwed, payable } from "@/lib/balance";
 import { loadReminderLog, logReminder, reminderLink, RemindedTag, ReminderQueue } from "@/components/Reminders";
 import { CollectModal, ReceiptModal } from "@/components/PaymentModals";
@@ -119,7 +119,8 @@ function StaffHome() {
             return (
               <div className="row" key={s.id}>
                 <span className="who"><Avatar name={s.name} /><span><b>{s.name}</b><br />
-                  <span className="lbl">{[...new Set(entry.months.map((m) => G[m.group_id]?.subject))].join(", ")} · {t.nMonths(n)}</span></span></span>
+                  <span className="lbl">{[...new Set(entry.months.map((m) => G[m.group_id]?.subject))].join(", ")} · {t.nMonths(n)}</span>
+                  <span className="minimonths">{[...new Set(entry.months.map((m) => m.month))].slice(-6).map((m) => <i key={m}>{shortMonth(m, lang)}</i>)}</span></span></span>
                 <span className="tag due"><Icon name="clock" />{fmt(entry.total)} {t.da}</span>
                 <RemindedTag at={lastSent(s.id)} />
                 {s.parent_phone && <a className="wa small" target="_blank" rel="noopener noreferrer" onClick={() => { logReminder(member, s, entry.total); markSent(s.id); }}

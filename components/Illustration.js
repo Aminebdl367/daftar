@@ -97,6 +97,78 @@ const scenes = {
       <path className="i-paid" d="M81 6h16l-4 5 4 5H81z" />
     </>
   ),
+  // A wallet with coins and a small chart: expenses and profit.
+  wallet: (
+    <>
+      <rect className="i-soft" x="14" y="102" width="132" height="9" rx="4.5" />
+      <rect className="i-line" x="98" y="62" width="10" height="34" rx="3" />
+      <rect className="i-paid i-stroke" x="112" y="44" width="10" height="52" rx="3" />
+      <rect className="i-ink" x="126" y="28" width="10" height="68" rx="3" />
+      <path className="i-ink-s" d="M98 50l12-12 10 6 18-20" />
+      <path className="i-ink" d="M22 46a10 10 0 0 1 10-10h50a10 10 0 0 1 10 10v8H22z" />
+      <rect className="i-card i-stroke" x="22" y="48" width="70" height="50" rx="10" />
+      <rect className="i-soft" x="64" y="62" width="30" height="20" rx="6" />
+      <circle className="i-ink" cx="74" cy="72" r="3.5" />
+      <circle className="i-due i-stroke" cx="40" cy="30" r="10" />
+      <circle className="i-due i-stroke" cx="56" cy="22" r="8" />
+      <path className="i-ink-s" d="M40 26v8M56 19v6" />
+    </>
+  ),
+  // A spreadsheet going up into the register: importing a list.
+  sheet: (
+    <>
+      <rect className="i-soft" x="14" y="102" width="132" height="9" rx="4.5" />
+      <rect className="i-card i-stroke" x="18" y="22" width="78" height="76" rx="8" />
+      <path className="i-paid" d="M18 30a8 8 0 0 1 8-8h62a8 8 0 0 1 8 8v8H18z" />
+      <path className="i-line-s" d="M18 54h78M18 70h78M18 86h78M44 38v60M70 38v60" style={{ strokeWidth: 2 }} />
+      <rect className="i-line" x="24" y="44" width="14" height="5" rx="2.5" />
+      <rect className="i-line" x="50" y="60" width="14" height="5" rx="2.5" />
+      <rect className="i-line" x="24" y="76" width="14" height="5" rx="2.5" />
+      <circle className="i-ink" cx="116" cy="44" r="18" />
+      <path className="i-chalk-s" d="M116 53V35M108 42l8-8 8 8" />
+      <path className="i-card i-stroke" d="M104 74h28a4 4 0 0 1 4 4v20h-36V78a4 4 0 0 1 4-4z" />
+      <rect className="i-ink" x="100" y="74" width="8" height="24" rx="3" />
+      <rect className="i-line" x="112" y="82" width="18" height="3" rx="1.5" />
+      <rect className="i-line" x="112" y="89" width="13" height="3" rx="1.5" />
+    </>
+  ),
+  // A student card with its QR code: cards and scanning.
+  idcard: (
+    <>
+      <rect className="i-soft" x="14" y="102" width="132" height="9" rx="4.5" />
+      <rect className="i-line" x="28" y="20" width="104" height="66" rx="9" transform="rotate(-6 80 53)" />
+      <rect className="i-card i-stroke" x="24" y="30" width="112" height="68" rx="9" />
+      <path className="i-ink" d="M24 39a9 9 0 0 1 9-9h94a9 9 0 0 1 9 9v5H24z" />
+      <circle className="i-soft" cx="46" cy="66" r="12" />
+      <circle className="i-ink" cx="46" cy="62" r="4.5" />
+      <path className="i-ink" d="M38 74c1.5-4 4.5-6 8-6s6.5 2 8 6z" />
+      <rect className="i-line" x="64" y="58" width="26" height="5" rx="2.5" />
+      <rect className="i-line" x="64" y="68" width="18" height="5" rx="2.5" />
+      <g className="i-ink">
+        <rect x="100" y="52" width="26" height="26" rx="2" style={{ fill: "var(--card)", stroke: "var(--line)", strokeWidth: 2 }} />
+        <rect x="104" y="56" width="7" height="7" rx="1" /><rect x="115" y="56" width="7" height="7" rx="1" /><rect x="104" y="67" width="7" height="7" rx="1" />
+        <rect x="115" y="67" width="3" height="3" /><rect x="119" y="71" width="3" height="3" />
+      </g>
+      <path className="i-ok-s" d="M100 88h26" style={{ strokeWidth: 3 }} />
+    </>
+  ),
+  // A phone with a chat: the parent link and WhatsApp reminders.
+  phone: (
+    <>
+      <rect className="i-soft" x="20" y="102" width="120" height="9" rx="4.5" />
+      <rect className="i-ink" x="50" y="8" width="60" height="96" rx="12" />
+      <rect className="i-card" x="55" y="16" width="50" height="78" rx="6" />
+      <path className="i-soft" d="M60 26h32a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H66l-6 5z" />
+      <rect className="i-line" x="66" y="31" width="24" height="3" rx="1.5" />
+      <rect className="i-line" x="66" y="37" width="16" height="3" rx="1.5" />
+      <path className="i-paid" d="M100 54H70a4 4 0 0 0-4 4v12a4 4 0 0 0 4 4h24l6 5z" />
+      <path className="i-ok-s" d="M76 64l4 4 8-8" style={{ strokeWidth: 3 }} />
+      <rect className="i-line" x="74" y="98" width="12" height="3" rx="1.5" />
+      <circle className="i-due i-stroke" cx="124" cy="34" r="12" />
+      <path className="i-ink-s" d="M124 28v6l4 3" />
+      <path className="i-ink-s" d="M30 40l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z" />
+    </>
+  ),
 };
 
 export default function Illustration({ name = "board", className = "", height = 120 }) {

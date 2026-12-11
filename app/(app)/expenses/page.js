@@ -8,7 +8,7 @@ import { loadCore } from "@/lib/data";
 import { currentMonth, fmt, isoDate, monthLabel, monthRange, shortDate } from "@/lib/utils";
 import Modal from "@/components/Modal";
 import Icon from "@/components/Icon";
-import { Empty, ErrorBox, Loading, MonthSwitch, PageHead } from "@/components/ui";
+import { Empty, ErrorBox, Hero, Loading, MonthSwitch, StackBar } from "@/components/ui";
 
 const CATS = ["rent", "salaries", "utilities", "supplies", "other"];
 const CAT_ICON = { rent: "door", salaries: "teachers", utilities: "lightbulb", supplies: "book", other: "expenses" };
@@ -46,6 +46,11 @@ export default function Expenses() {
   const today = isoDate();
   const defDay = today >= from && today <= to ? today : to;
   const add = (init = {}) => setEditing({ category: "rent", amount: "", label: "", day: defDay, ...init });
+  const top = Math.max(data.income, spent, 1);
+  const byCat = CATS.map((c) => {
+    const v = data.list.filter((e) => e.category === c).reduce((a, e) => a + e.amount, 0);
+    return { key: c, label: t.cats[c], value: v, text: fmt(v) };
+  });
 
   async function remove(e) {
     if (!window.confirm(t.confirmDelete)) return;
@@ -56,18 +61,34 @@ export default function Expenses() {
 
   return (
     <>
-      <PageHead icon="expenses" title={t.expenses}>
+      <Hero art="wallet" title={t.expenses} sub={t.emptyExpensesHint}>
         <button className="pri" onClick={() => add()}><Icon name="plus" size={18} />{t.addExpense}</button>
-      </PageHead>
+      </Hero>
       <div className="tools"><MonthSwitch month={month} setMonth={setMonth} /></div>
       <div className="grid">
-        <div className="card stat"><span className="stat-ico ok"><Icon name="cash" /></span>
-          <div><div className="lbl">{t.income}</div><div className="kpi">{fmt(data.income)} {t.da}</div></div></div>
-        <div className="card stat"><span className="stat-ico bad"><Icon name="expenses" /></span>
-          <div><div className="lbl">{t.spent}</div><div className="kpi">{fmt(spent)} {t.da}</div></div></div>
-        <div className="card stat"><span className={`stat-ico ${profit >= 0 ? "ok" : "bad"}`}><Icon name="payments" /></span>
-          <div><div className="lbl">{t.profit} · <span style={{ textTransform: "capitalize" }}>{monthLabel(month, lang)}</span></div>
-            <div className="kpi" style={{ color: profit >= 0 ? "var(--ok)" : "var(--bad)" }}>{fmt(profit)} {t.da}</div></div></div>
+        <div className={`card full profitcard ${profit >= 0 ? "up" : "down"}`}>
+          <div className="pc-head">
+            <div>
+              <div className="lbl"><Icon name="payments" size={16} />{t.profit} · <span style={{ textTransform: "capitalize" }}>{monthLabel(month, lang)}</span></div>
+              <div className="big">{profit > 0 ? "+" : ""}{fmt(profit)} {t.da}</div>
+            </div>
+            <span className="pc-ico"><Icon name={profit >= 0 ? "check" : "alert"} size={26} /></span>
+          </div>
+          <div className="cmp">
+            <span className="cmp-l"><Icon name="cash" size={16} />{t.income}</span>
+            <span className="cmp-bar in"><i style={{ width: `${(data.income / top) * 100}%` }} /></span>
+            <b>{fmt(data.income)} {t.da}</b>
+            <span className="cmp-l"><Icon name="expenses" size={16} />{t.spent}</span>
+            <span className="cmp-bar out"><i style={{ width: `${(spent / top) * 100}%` }} /></span>
+            <b>{fmt(spent)} {t.da}</b>
+          </div>
+        </div>
+        {spent > 0 && (
+          <div className="card full">
+            <h3><Icon name="expenses" size={18} />{t.spent} · {t.category}</h3>
+            <StackBar parts={byCat} unit={t.da} />
+          </div>
+        )}
         {!salariesIn && data.teacherPay > 0 && (
           <div className="card full hint-row">
             <span className="lbl"><Icon name="teachers" size={16} /> {t.teacherPayCalc(fmt(data.teacherPay))}</span>
@@ -75,10 +96,10 @@ export default function Expenses() {
           </div>
         )}
         <div className="card full">
-          {!data.list.length && <Empty compact art="notebook" title={t.noExpenses} hint={t.emptyExpensesHint} action={<button className="pri small" onClick={() => add()}><Icon name="plus" size={16} />{t.addExpense}</button>} />}
+          {!data.list.length && <Empty compact art="wallet" title={t.noExpenses} hint={t.emptyExpensesHint} action={<button className="pri small" onClick={() => add()}><Icon name="plus" size={16} />{t.addExpense}</button>} />}
           {data.list.map((e) => (
             <div className="row" key={e.id}>
-              <span className="subj"><Icon name={CAT_ICON[e.category]} /></span>
+              <span className={`subj cat-${e.category}`}><Icon name={CAT_ICON[e.category]} /></span>
               <span className="grow"><b>{t.cats[e.category]}</b>{e.label ? ` · ${e.label}` : ""}<br /><span className="lbl">{shortDate(e.day, lang)}</span></span>
               <b className="num">{fmt(e.amount)} {t.da}</b>
               <button className="small icobtn" aria-label={t.edit} onClick={() => setEditing({ ...e, amount: String(e.amount) })}><Icon name="edit" size={16} /></button>

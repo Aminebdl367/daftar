@@ -9,6 +9,7 @@ import Link from "next/link";
 import { currentMonth, fmt, parentUrl, waLink } from "@/lib/utils";
 import { loadOwed } from "@/lib/balance";
 import ImportModal from "@/components/ImportModal";
+import QR from "@/components/QR";
 import Modal from "@/components/Modal";
 import Icon, { subjectIcon } from "@/components/Icon";
 import { Avatar, Empty, ErrorBox, Loading, PageHead } from "@/components/ui";
@@ -164,7 +165,10 @@ function ParentLink({ s, onReset }) {
     <div className="plink">
       <b><Icon name="link" size={18} />{t.parentLink}</b>
       <p className="lbl">{t.parentLinkHint}</p>
-      <code dir="ltr">{url}</code>
+      <div className="plink-body">
+        <QR text={url} size={92} label={t.parentLink} />
+        <code dir="ltr">{url}</code>
+      </div>
       <div className="btns">
         {s.parent_phone && <a className="wa" target="_blank" rel="noopener noreferrer" href={waLink(s.parent_phone, t.msgLink(s.name, url, member.centre.name))}><Icon name="chat" size={18} />{t.shareLink}</a>}
         <button type="button" onClick={() => navigator.clipboard?.writeText(url).then(() => toast(t.copied)).catch(() => {})}><Icon name="copy" size={18} />{t.copyLink}</button>

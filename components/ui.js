@@ -64,3 +64,49 @@ export function MonthSwitch({ month, setMonth }) {
     </div>
   );
 }
+
+// A screen's banner: title, a line under it, buttons, and a small drawing on the end side.
+export function Hero({ art = "board", title, sub, eyebrow, children }) {
+  return (
+    <div className="hello hero">
+      <div>
+        {eyebrow && <p className="lbl eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {sub && <p className="lbl">{sub}</p>}
+        {children && <div className="hero-act">{children}</div>}
+      </div>
+      <Illustration name={art} height={104} />
+    </div>
+  );
+}
+
+// Round progress gauge, e.g. attendance rate. `tone` is ok, due or bad.
+export function Ring({ value = 0, size = 88, tone = "ok", children }) {
+  const r = 15.5, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value));
+  return (
+    <span className={`ring ${tone}`} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 36 36" width={size} height={size} aria-hidden="true">
+        <circle cx="18" cy="18" r={r} className="ring-bg" />
+        <circle cx="18" cy="18" r={r} className="ring-fg" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 18 18)" />
+      </svg>
+      <span className="ring-txt">{children ?? `${Math.round(v)}%`}</span>
+    </span>
+  );
+}
+
+// One bar split into coloured parts, with a legend: [{ key, label, value, icon }].
+export function StackBar({ parts, unit }) {
+  const total = parts.reduce((a, p) => a + p.value, 0) || 1;
+  return (
+    <>
+      <div className="stackbar" role="img" aria-label={parts.map((p) => `${p.label} ${p.value}`).join(", ")}>
+        {parts.filter((p) => p.value > 0).map((p) => <i key={p.key} className={`seg-${p.key}`} style={{ width: `${(p.value / total) * 100}%` }} />)}
+      </div>
+      <div className="legend">
+        {parts.filter((p) => p.value > 0).map((p) => (
+          <span key={p.key}><i className={`dot seg-${p.key}`} />{p.label} · <b>{p.text}</b>{unit ? ` ${unit}` : ""} <span className="lbl">({Math.round((p.value / total) * 100)}%)</span></span>
+        ))}
+      </div>
+    </>
+  );
+}

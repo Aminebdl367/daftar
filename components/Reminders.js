@@ -3,6 +3,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import Icon from "./Icon";
 import { Avatar } from "./ui";
+import Illustration from "./Illustration";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/app";
@@ -48,16 +49,24 @@ export function ReminderQueue({ items, G, onClose, onSent }) {
 
   return (
     <Modal title={t.reminders} onClose={onClose}>
+      <div className="bar plain"><i style={{ width: `${(Math.min(i, items.length) / items.length) * 100}%` }} /></div>
       {done ? (
-        <p className="okmsg"><Icon name="check" />{t.remindersDone}</p>
+        <div className="emptybox compact">
+          <Illustration name="done" height={110} />
+          <p className="emptybox-t">{t.remindersDone}</p>
+        </div>
       ) : (
         <>
-          <p className="lbl" style={{ marginTop: 0 }}>{t.reminderOf(i + 1, items.length)} · {t.remindHint}</p>
+          <p className="lbl" style={{ marginTop: 0 }}><b>{t.reminderOf(i + 1, items.length)}</b> · {t.remindHint}</p>
           <div className="row" style={{ borderTop: 0 }}>
-            <span className="who"><Avatar name={cur.s.name} /><span><b>{cur.s.name}</b><br /><span className="lbl" dir="ltr">{cur.s.parent_phone}</span></span></span>
+            <span className="who"><Avatar name={cur.s.name} /><span><b>{cur.s.name}</b><br /><span className="lbl meta"><Icon name="phone" size={14} /><span dir="ltr">{cur.s.parent_phone}</span></span></span></span>
             <span className="tag due"><Icon name="clock" />{fmt(cur.entry.total)} {t.da}</span>
           </div>
-          <pre className="rc" style={{ whiteSpace: "pre-wrap" }}>{owedText(cur.entry, G, lang, t.da)}</pre>
+          <div className="wachat">
+            <div className="wabubble" dir="auto">
+              {t.msgOwed(cur.s.name, owedText(cur.entry, G, lang, t.da), fmt(cur.entry.total), cur.s.parent_token ? parentUrl(cur.s.parent_token) : "", member.centre.name)}
+            </div>
+          </div>
           <div className="btns">
             <a className="wa" target="_blank" rel="noopener noreferrer"
               href={reminderLink({ s: cur.s, entry: cur.entry, G, t, lang, centre: member.centre.name })}
