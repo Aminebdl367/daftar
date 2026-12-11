@@ -57,8 +57,9 @@ function StaffHome() {
   const [collect, setCollect] = useState(null);
   const [receipt, setReceipt] = useState(null);
 
-  if (error) return <ErrorBox msg={error} />;
-  if (loading && !data) return <Loading />;
+  // The greeting only needs the centre's name, so it shows right away while the figures load.
+  if (error) return <><Hello title={member.centre.name} /><ErrorBox msg={error} /></>;
+  if (loading && !data) return <><Hello title={member.centre.name} /><Loading noHead /></>;
   const { lines, groups, students, T } = data;
   const exp = lines.reduce((a, l) => a + l.g.fee, 0);
   const col = data.payments.reduce((a, p) => a + p.amount, 0);
@@ -116,15 +117,18 @@ function TeacherHome() {
   const { t, lang } = useI18n();
   const month = currentMonth();
   const [data, , loading, error] = useLoad(async () => {
-    const core = await loadCore(member.centre.id, month, { withPayments: false });
     const [from, to] = monthRange(month);
-    const att = await supabase.from("attendance").select("group_id, day").eq("centre_id", member.centre.id).gte("day", from).lte("day", to).then(must);
+    // Both reads are independent, so they run at the same time.
+    const [core, att] = await Promise.all([
+      loadCore(member.centre.id, month, { withPayments: false }),
+      supabase.from("attendance").select("group_id, day").eq("centre_id", member.centre.id).gte("day", from).lte("day", to).then(must),
+    ]);
     const sessions = new Set(att.map((a) => `${a.group_id}|${a.day}`)).size;
     return { ...core, sessions };
   }, [member.centre.id, month]);
 
-  if (error) return <ErrorBox msg={error} />;
-  if (loading && !data) return <Loading />;
+  if (error) return <><Hello title={t.teacherHome} /><ErrorBox msg={error} /></>;
+  if (loading && !data) return <><Hello title={t.teacherHome} /><Loading noHead /></>;
   return (
     <>
       <Hello title={t.teacherHome} />

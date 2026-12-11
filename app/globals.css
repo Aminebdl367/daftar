@@ -3,7 +3,7 @@
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1426;--card:#16203a;--ink:#e8ecf6;--mute:#9aa6c4;--line:#26324f;--blue:#2c4fb8;--blue2:#7f9cf5;--brandtx:#7f9cf5;--ok:#4fd18b;--oksoft:#12382a;--duetx:#ffd43b;--duesoft:#3a3210;--bad:#ff8a7a;--badsoft:#3a1a18;--soft:#1e2c52;--shadow:none}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-plex),"IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 a{color:var(--blue2)}
 .ic{flex:none;display:inline-block;vertical-align:middle}
 [dir=rtl] .ic .flip{transform:scaleX(-1);transform-origin:center;transform-box:fill-box}
@@ -180,7 +180,7 @@ h3 .ic{color:var(--brandtx)}
 .paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:16px}
 .paygrid button{flex-direction:column;min-height:72px;gap:4px;font-size:15px;line-height:1.2;padding:8px}
 .paygrid button .ic{width:24px;height:24px}
-pre.rc{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;font:15px/1.6 "IBM Plex Sans Arabic",monospace;margin:8px 0 0}
+pre.rc{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;font:15px/1.6 var(--font-plex),"IBM Plex Sans Arabic",monospace;margin:8px 0 0}
 .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:calc(100% - 32px)}
 .toast.on{opacity:1}
 

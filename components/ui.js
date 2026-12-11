@@ -38,11 +38,11 @@ export function Avatar({ name = "", size = 38 }) {
 }
 
 // Placeholder rows while data loads, instead of a bare "Loading…" line.
-export function Loading() {
+export function Loading({ noHead = false }) {
   const { t } = useI18n();
   return (
     <div className="skel" role="status" aria-label={t.loading}>
-      <div className="sk sk-h" />
+      {!noHead && <div className="sk sk-h" />}
       <div className="sk-grid"><div className="sk sk-card" /><div className="sk sk-card" /></div>
       <div className="sk sk-row" /><div className="sk sk-row" /><div className="sk sk-row" />
     </div>
