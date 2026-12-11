@@ -3,6 +3,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
+import Icon from "@/components/Icon";
+import { Avatar, PageHead } from "@/components/ui";
 
 export default function Settings() {
   const { member, session, toast, refreshMember } = useApp();
@@ -24,27 +26,28 @@ export default function Settings() {
 
   return (
     <>
-      <h1>{t.settings}</h1>
+      <PageHead icon="settings" title={t.settings} />
       <div className="grid">
         {isOwner && (
           <form className="card" onSubmit={save}>
-            <h3>{t.centre}</h3>
+            <h3><Icon name="school" size={18} />{t.centre}</h3>
             <label className="f" htmlFor="cn">{t.centreName}</label>
             <input id="cn" value={name} onChange={(e) => setName(e.target.value)} required />
             <label className="f" htmlFor="cc">{t.city}</label>
             <input id="cc" value={city} onChange={(e) => setCity(e.target.value)} />
-            <div className="btns"><button className="pri" disabled={busy}>{t.save}</button></div>
+            <div className="btns"><button className="pri" disabled={busy}><Icon name="check" size={18} />{t.save}</button></div>
           </form>
         )}
         <div className="card">
-          <h3>{t.language}</h3>
-          <div className="btns">
-            <button className={lang === "fr" ? "pri" : ""} onClick={() => setLang("fr")}>Français</button>
-            <button className={lang === "ar" ? "pri" : ""} onClick={() => setLang("ar")}>العربية</button>
+          <h3><Icon name="globe" size={18} />{t.language}</h3>
+          <div className="btns" style={{ marginTop: 0 }}>
+            <button className={lang === "fr" ? "pri" : ""} aria-pressed={lang === "fr"} lang="fr" onClick={() => setLang("fr")}>{lang === "fr" && <Icon name="check" size={18} />}Français</button>
+            <button className={lang === "ar" ? "pri" : ""} aria-pressed={lang === "ar"} lang="ar" onClick={() => setLang("ar")}>{lang === "ar" && <Icon name="check" size={18} />}العربية</button>
           </div>
-          <p className="lbl" style={{ marginTop: 18 }} dir="ltr">{session?.user?.email}</p>
-          <p className="lbl">{t.roles[member.role]} · {member.centre.name}</p>
-          <div className="btns"><button className="danger" onClick={() => supabase.auth.signOut()}>{t.signOut}</button></div>
+          <div className="row" style={{ marginTop: 18, borderTop: "1px solid var(--line)" }}>
+            <span className="who"><Avatar name={session?.user?.email || "?"} /><span><b dir="ltr" style={{ wordBreak: "break-all" }}>{session?.user?.email}</b><br /><span className="lbl">{t.roles[member.role]} · {member.centre.name}</span></span></span>
+          </div>
+          <div className="btns"><button className="danger" onClick={() => supabase.auth.signOut()}><Icon name="logout" size={18} />{t.signOut}</button></div>
         </div>
       </div>
     </>

@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/app";
 import { fmt, monthLabel, isoDate } from "@/lib/utils";
+import Icon from "./Icon";
 
 export function CollectModal({ line, month, onClose, onDone }) {
   const { t, lang } = useI18n();
@@ -27,14 +28,14 @@ export function CollectModal({ line, month, onClose, onDone }) {
 
   return (
     <Modal title={`${t.collect} · ${line.s.name}`} onClose={onClose}>
-      <p className="lbl">{line.g.subject} · {monthLabel(month, lang)}</p>
+      <p className="lbl" style={{ marginTop: 0 }}>{line.g.subject} · {monthLabel(month, lang)}</p>
       <label className="f" htmlFor="amt">{t.amount} ({t.da})</label>
       <input id="amt" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
-      {err && <p className="err">{err}</p>}
-      <div className="btns">
-        <button className="pri" disabled={busy} onClick={() => pay("cash")}>{t.cash}</button>
-        <button className="pri" disabled={busy} onClick={() => pay("chargily")}>{t.chargily}</button>
-        <button className="pri" disabled={busy} onClick={() => pay("baridimob")}>{t.baridimob}</button>
+      {err && <p className="err errbox"><Icon name="alert" size={18} /><span>{err}</span></p>}
+      <div className="paygrid">
+        <button className="pri" disabled={busy} onClick={() => pay("cash")}><Icon name="cash" />{t.cash}</button>
+        <button className="pri" disabled={busy} onClick={() => pay("chargily")}><Icon name="card" />{t.chargily}</button>
+        <button className="pri" disabled={busy} onClick={() => pay("baridimob")}><Icon name="mobile" />{t.baridimob}</button>
       </div>
       <div className="btns"><button onClick={onClose}>{t.cancel}</button></div>
     </Modal>
@@ -68,14 +69,15 @@ export function ReceiptModal({ line, onClose, onCancelled }) {
 
   return (
     <Modal title={t.receipt} onClose={onClose}>
+      <div className="tag paid" style={{ fontSize: 14 }}><Icon name="check" />{t.paid} · {fmt(p.amount)} {t.da}</div>
       <pre className="rc">{text}</pre>
       <div className="btns no-print">
-        <button className="pri" onClick={() => navigator.clipboard?.writeText(text).then(() => toast(t.copied)).catch(() => {})}>{t.copy}</button>
-        <button onClick={() => window.print()}>{t.print}</button>
+        <button className="pri" onClick={() => navigator.clipboard?.writeText(text).then(() => toast(t.copied)).catch(() => {})}><Icon name="copy" size={18} />{t.copy}</button>
+        <button onClick={() => window.print()}><Icon name="print" size={18} />{t.print}</button>
         <button onClick={onClose}>{t.close}</button>
       </div>
       {member.role === "owner" && (
-        <div className="btns no-print"><button className="danger" onClick={cancelPayment}>{t.cancelPayment}</button></div>
+        <div className="btns no-print"><button className="danger" onClick={cancelPayment}><Icon name="trash" size={18} />{t.cancelPayment}</button></div>
       )}
     </Modal>
   );

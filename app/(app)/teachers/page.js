@@ -5,12 +5,14 @@ import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
 import { useLoad, must } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
-import { currentMonth, fmt, monthLabel, monthRange, shiftMonth } from "@/lib/utils";
+import { currentMonth, fmt, monthRange } from "@/lib/utils";
 import Modal from "@/components/Modal";
+import Icon from "@/components/Icon";
+import { Avatar, Empty, ErrorBox, Loading, MonthSwitch, PageHead } from "@/components/ui";
 
 export default function Teachers() {
   const { member } = useApp();
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [month, setMonth] = useState(currentMonth());
   const [data, reload, loading, error] = useLoad(async () => {
     const core = await loadCore(member.centre.id, month);
@@ -20,8 +22,8 @@ export default function Teachers() {
   }, [member.centre.id, month]);
   const [editing, setEditing] = useState(null);
 
-  if (error) return <p className="err">{error}</p>;
-  if (loading && !data) return <p className="lbl">{t.loading}</p>;
+  if (error) return <ErrorBox msg={error} />;
+  if (loading && !data) return <Loading />;
   const rows = data.teachers.filter((x) => x.active).map((x) => {
     const gs = data.groups.filter((g) => g.teacher_id === x.id);
     const ids = new Set(gs.map((g) => g.id));
@@ -31,31 +33,27 @@ export default function Teachers() {
     return { x, gs, ses, due };
   });
 
+  const add = () => setEditing({ name: "", phone: "", pay_mode: "pct", rate: 50 });
   return (
     <>
-      <h1>{t.teachers}</h1>
-      <div className="tools">
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button aria-label="‹" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
-          <b style={{ flex: 1, textAlign: "center" }}>{monthLabel(month, lang)}</b>
-          <button aria-label="›" onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
-        </div>
-        <button className="pri" onClick={() => setEditing({ name: "", phone: "", pay_mode: "pct", rate: 50 })}>+ {t.add}</button>
-      </div>
+      <PageHead icon="teachers" title={t.teachers}>
+        <button className="pri" onClick={add}><Icon name="plus" size={18} />{t.addTeacher}</button>
+      </PageHead>
+      <div className="tools"><MonthSwitch month={month} setMonth={setMonth} /></div>
       <div className="card">
-        {!rows.length && <p className="empty">{t.noTeachers}</p>}
+        {!rows.length && <Empty art="cap" title={t.noTeachers} hint={t.emptyTeachersHint} action={<button className="pri" onClick={add}><Icon name="plus" size={18} />{t.addTeacher}</button>} />}
         {!!rows.length && (
           <table className="stack">
-            <thead><tr><th>{t.teacher}</th><th>{t.groups}</th><th className="num">{t.sessions}</th><th>{t.payMode}</th><th className="num">{t.toPay}</th><th></th></tr></thead>
+            <thead><tr><th>{t.teacher}</th><th className="num">{t.toPay}</th><th>{t.groups}</th><th className="num">{t.sessions}</th><th>{t.payMode}</th><th></th></tr></thead>
             <tbody>
               {rows.map(({ x, gs, ses, due }) => (
                 <tr key={x.id}>
-                  <td><b>{x.name}</b>{x.phone && <><br /><span className="lbl" dir="ltr">{x.phone}</span></>}</td>
-                  <td>{gs.map((g) => <span key={g.id} className="tag">{g.subject}</span>)}</td>
-                  <td className="num">{ses}</td>
-                  <td>{x.pay_mode === "pct" ? `${x.rate} ${t.pct}` : `${fmt(x.rate)} ${t.perSession}`}</td>
+                  <td><span className="who"><Avatar name={x.name} size={34} /><span><b>{x.name}</b>{x.phone && <><br /><span className="lbl" dir="ltr">{x.phone}</span></>}</span></span></td>
                   <td className="num"><b>{fmt(due)} {t.da}</b></td>
-                  <td><button className="small" onClick={() => setEditing(x)}>{t.edit}</button></td>
+                  <td className="wide">{gs.map((g) => <span key={g.id} className="tag">{g.subject}</span>)}</td>
+                  <td className="num tight"><span className="meta"><Icon name="attendance" size={15} />{ses}</span></td>
+                  <td className="lbl">{x.pay_mode === "pct" ? `${x.rate} ${t.pct}` : `${fmt(x.rate)} ${t.perSession}`}</td>
+                  <td className="wide"><div className="acts"><button className="small" onClick={() => setEditing(x)}><Icon name="edit" size={16} />{t.edit}</button></div></td>
                 </tr>
               ))}
             </tbody>
@@ -93,7 +91,7 @@ function TeacherForm({ init, onClose, onSaved }) {
   }
 
   return (
-    <Modal title={f.id ? t.edit : t.add} onClose={onClose}>
+    <Modal title={f.id ? t.edit : t.addTeacher} onClose={onClose}>
       <form onSubmit={save}>
         <label className="f" htmlFor="tn">{t.name}</label>
         <input id="tn" required value={f.name} onChange={(e) => set("name", e.target.value)} autoFocus />
@@ -105,9 +103,9 @@ function TeacherForm({ init, onClose, onSaved }) {
         </select>
         <label className="f" htmlFor="tr">{t.rate} ({f.pay_mode === "pct" ? "%" : t.da})</label>
         <input id="tr" inputMode="decimal" value={f.rate} onChange={(e) => set("rate", e.target.value.replace(/[^\d.]/g, ""))} />
-        {err && <p className="err">{err}</p>}
-        <div className="btns"><button className="pri" disabled={busy}>{t.save}</button><button type="button" onClick={onClose}>{t.cancel}</button></div>
-        {f.id && <div className="btns"><button type="button" className="danger" onClick={remove}>{t.delete}</button></div>}
+        {err && <p className="err errbox"><Icon name="alert" size={18} /><span>{err}</span></p>}
+        <div className="btns"><button className="pri" disabled={busy}><Icon name="check" size={18} />{t.save}</button><button type="button" onClick={onClose}>{t.cancel}</button></div>
+        {f.id && <div className="btns"><button type="button" className="danger" onClick={remove}><Icon name="trash" size={18} />{t.delete}</button></div>}
       </form>
     </Modal>
   );

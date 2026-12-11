@@ -7,6 +7,8 @@ import { useLoad } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
 import { currentMonth, fmt } from "@/lib/utils";
 import Modal from "@/components/Modal";
+import Icon, { subjectIcon } from "@/components/Icon";
+import { Empty, ErrorBox, Loading, PageHead } from "@/components/ui";
 
 export default function Groups() {
   const { member } = useApp();
@@ -15,26 +17,35 @@ export default function Groups() {
   const [data, reload, loading, error] = useLoad(() => loadCore(member.centre.id, month, { withPayments: false }), [member.centre.id]);
   const [editing, setEditing] = useState(null);
 
-  if (error) return <p className="err">{error}</p>;
-  if (loading && !data) return <p className="lbl">{t.loading}</p>;
+  if (error) return <ErrorBox msg={error} />;
+  if (loading && !data) return <Loading />;
   const { groups, teachers, enrollments, T } = data;
+  const add = () => setEditing({ subject: "", level: 2, teacher_id: "", days: [], start_time: "", room: "", fee: 2000, capacity: 15 });
 
   return (
     <>
-      <h1>{t.groups}</h1>
-      <div className="tools"><button className="pri" onClick={() => setEditing({ subject: "", level: 2, teacher_id: "", days: [], start_time: "", room: "", fee: 2000, capacity: 15 })}>+ {t.add}</button></div>
-      {!groups.length && <p className="empty">{t.noGroups}</p>}
+      <PageHead icon="groups" title={t.groups} sub={groups.length ? String(groups.length) : null}>
+        <button className="pri" onClick={add}><Icon name="plus" size={18} />{t.addGroup}</button>
+      </PageHead>
+      {!groups.length && <div className="card"><Empty art="board" title={t.noGroups} hint={t.emptyGroupsHint} action={<button className="pri" onClick={add}><Icon name="plus" size={18} />{t.addGroup}</button>} /></div>}
       <div className="grid">
         {groups.map((g) => {
           const n = enrollments.filter((e) => e.group_id === g.id).length;
+          const full = n >= g.capacity;
           return (
-            <div className="card" key={g.id}>
-              <h3>{g.subject}</h3>
-              <div className="lbl">{t.levels[g.level]} · {T[g.teacher_id]?.name || t.noTeacher}{g.room ? ` · ${g.room}` : ""}</div>
-              <div style={{ margin: "8px 0" }}>{(g.days || []).map((d) => <span key={d} className="tag">{t.days[d]} {g.start_time}</span>)}</div>
-              <div className="row"><span className="grow"><b>{fmt(g.fee)}</b> {t.perMonth}</span><span className="num">{n}/{g.capacity} {t.places}</span></div>
-              <div className="bar" style={{ background: "var(--line)" }}><i style={{ width: `${Math.min(100, (n / g.capacity) * 100)}%`, background: "var(--blue2)" }} /></div>
-              <button className="small" onClick={() => setEditing({ ...g, teacher_id: g.teacher_id || "" })}>{t.edit}</button>
+            <div className="card gcard" key={g.id}>
+              <div className="gh">
+                <span className="subj"><Icon name={subjectIcon(g.subject)} /></span>
+                <div>
+                  <h3>{g.subject}</h3>
+                  <div className="lbl">{t.levels[g.level]}</div>
+                </div>
+              </div>
+              <div className="lbl meta"><Icon name="teachers" size={15} />{T[g.teacher_id]?.name || t.noTeacher}{g.room ? <> · <Icon name="door" size={15} />{g.room}</> : null}</div>
+              <div className="chips">{(g.days || []).map((d) => <span key={d} className="tag"><Icon name="clock" />{t.days[d]} {g.start_time ? g.start_time.slice(0, 5) : ""}</span>)}</div>
+              <div className="row"><span className="grow"><b>{fmt(g.fee)}</b> {t.perMonth}</span><span className="num meta"><Icon name="students" size={15} />{n}/{g.capacity} {t.places}</span></div>
+              <div className={`bar plain${full ? " isfull" : ""}`}><i style={{ width: `${Math.min(100, (n / g.capacity) * 100)}%` }} /></div>
+              <div className="foot"><button className="small" onClick={() => setEditing({ ...g, teacher_id: g.teacher_id || "" })}><Icon name="edit" size={16} />{t.edit}</button></div>
             </div>
           );
         })}
@@ -76,7 +87,7 @@ function GroupForm({ init, teachers, onClose, onSaved }) {
   }
 
   return (
-    <Modal title={f.id ? t.edit : t.add} onClose={onClose}>
+    <Modal title={f.id ? t.edit : t.addGroup} onClose={onClose}>
       <form onSubmit={save}>
         <label className="f" htmlFor="gs">{t.subject}</label>
         <input id="gs" required value={f.subject} onChange={(e) => set("subject", e.target.value)} placeholder="Maths 3AS (Bac)" autoFocus />
@@ -97,9 +108,9 @@ function GroupForm({ init, teachers, onClose, onSaved }) {
           <div><label className="f" htmlFor="gf">{t.fee}</label><input id="gf" inputMode="numeric" value={f.fee} onChange={(e) => set("fee", e.target.value.replace(/\D/g, ""))} /></div>
           <div><label className="f" htmlFor="gc">{t.capacity}</label><input id="gc" inputMode="numeric" value={f.capacity} onChange={(e) => set("capacity", e.target.value.replace(/\D/g, ""))} /></div>
         </div>
-        {err && <p className="err">{err}</p>}
-        <div className="btns"><button className="pri" disabled={busy}>{t.save}</button><button type="button" onClick={onClose}>{t.cancel}</button></div>
-        {f.id && <div className="btns"><button type="button" className="danger" onClick={remove}>{t.delete}</button></div>}
+        {err && <p className="err errbox"><Icon name="alert" size={18} /><span>{err}</span></p>}
+        <div className="btns"><button className="pri" disabled={busy}><Icon name="check" size={18} />{t.save}</button><button type="button" onClick={onClose}>{t.cancel}</button></div>
+        {f.id && <div className="btns"><button type="button" className="danger" onClick={remove}><Icon name="trash" size={18} />{t.delete}</button></div>}
       </form>
     </Modal>
   );

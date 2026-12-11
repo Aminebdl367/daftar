@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
 import LangSwitch from "@/components/LangSwitch";
+import Icon from "@/components/Icon";
+import Illustration, { Mark } from "@/components/Illustration";
 
 export default function Onboarding() {
   const { t } = useI18n();
@@ -34,17 +36,18 @@ export default function Onboarding() {
   return (
     <div className="auth">
       <form className="card" onSubmit={submit}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div className="logo">{t.appName}</div>
+        <div className="auth-top">
+          <div className="auth-brand"><Mark size={40} /><div className="logo">{t.appName}</div></div>
           <LangSwitch className="small" />
         </div>
-        <h1 style={{ marginTop: 20 }}>{t.createCentre}</h1>
+        <div className="auth-art"><Illustration name="school" /></div>
+        <h1 style={{ marginTop: 20, fontSize: 22 }}>{t.createCentre}</h1>
         <label className="f" htmlFor="cn">{t.centreName}</label>
         <input id="cn" required value={name} onChange={(e) => setName(e.target.value)} placeholder="École El Nadjah" />
         <label className="f" htmlFor="ct">{t.city}</label>
         <input id="ct" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Tiaret" />
-        {err && <p className="err">{err}</p>}
-        <div className="btns"><button className="pri" disabled={busy}>{t.createCentreBtn}</button></div>
+        {err && <p className="err errbox"><Icon name="alert" size={18} /><span>{err}</span></p>}
+        <div className="btns"><button className="pri" disabled={busy}><Icon name="school" size={18} />{t.createCentreBtn}</button></div>
         <p className="lbl" style={{ marginTop: 18 }}>{t.orAskInvite} <b dir="ltr">{session?.user?.email}</b></p>
         <button type="button" className="linkbtn" onClick={() => supabase.auth.signOut()}>{t.signOut}</button>
       </form>

@@ -8,6 +8,27 @@ import { useLoad, must } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
 import { currentMonth, fmt, monthLabel, waLink, monthRange } from "@/lib/utils";
 import { CollectModal, ReceiptModal } from "@/components/PaymentModals";
+import Icon, { subjectIcon } from "@/components/Icon";
+import Illustration from "@/components/Illustration";
+import { Avatar, Empty, ErrorBox, Loading } from "@/components/ui";
+
+// Greeting with today's date and a small classroom picture.
+function Hello({ title }) {
+  const { t, lang } = useI18n();
+  const now = new Date();
+  const evening = now.getHours() >= 17;
+  const date = now.toLocaleDateString(lang === "ar" ? "ar-DZ" : "fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return (
+    <div className="hello">
+      <div>
+        <p className="lbl" style={{ display: "flex", alignItems: "center", gap: 6 }}><Icon name={evening ? "moon" : "sun"} size={16} />{evening ? t.goodEvening : t.goodMorning}</p>
+        <h1>{title}</h1>
+        <p className="lbl">{date}</p>
+      </div>
+      <Illustration name="board" height={92} />
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { member } = useApp();
@@ -18,12 +39,12 @@ function TodayList({ groups, T }) {
   const { t } = useI18n();
   const dow = new Date().getDay();
   const today = groups.filter((g) => (g.days || []).includes(dow)).sort((a, b) => (a.start_time || "").localeCompare(b.start_time || ""));
-  if (!today.length) return <p className="empty">{t.noSessionToday}</p>;
+  if (!today.length) return <Empty compact art="calendar" title={t.noSessionToday} hint={t.noSessionHint} />;
   return today.map((g) => (
     <div className="row" key={g.id}>
-      <span className="num" style={{ fontWeight: 700, minWidth: 52 }}>{g.start_time || "—"}</span>
-      <span className="grow">{g.subject}<br /><span className="lbl">{T[g.teacher_id]?.name || t.noTeacher}{g.room ? ` · ${g.room}` : ""}</span></span>
-      <Link href={`/attendance?g=${g.id}`}><button className="small">{t.markAttendance}</button></Link>
+      <span className="slot"><Icon name="clock" size={16} />{g.start_time ? g.start_time.slice(0, 5) : "—"}</span>
+      <span className="grow"><b>{g.subject}</b><br /><span className="lbl meta"><Icon name="teachers" size={14} />{T[g.teacher_id]?.name || t.noTeacher}{g.room ? <> · <Icon name="door" size={14} />{g.room}</> : null}</span></span>
+      <Link href={`/attendance?g=${g.id}`}><button className="small"><Icon name="attendance" size={16} />{t.markAttendance}</button></Link>
     </div>
   ));
 }
@@ -36,8 +57,8 @@ function StaffHome() {
   const [collect, setCollect] = useState(null);
   const [receipt, setReceipt] = useState(null);
 
-  if (error) return <p className="err">{error}</p>;
-  if (loading && !data) return <p className="lbl">{t.loading}</p>;
+  if (error) return <ErrorBox msg={error} />;
+  if (loading && !data) return <Loading />;
   const { lines, groups, students, T } = data;
   const exp = lines.reduce((a, l) => a + l.g.fee, 0);
   const col = data.payments.reduce((a, p) => a + p.amount, 0);
@@ -47,30 +68,39 @@ function StaffHome() {
 
   return (
     <>
-      <h1>{monthLabel(month, lang)}</h1>
+      <Hello title={member.centre.name} />
       <div className="grid">
         {isOwner && (
           <div className="card money">
-            <div className="lbl" style={{ color: "#dfe6ff" }}>{t.collected}</div>
+            <Icon name="cash" className="deco" />
+            <div className="lbl"><Icon name="payments" size={16} />{t.collected} · <span style={{ textTransform: "capitalize" }}>{monthLabel(month, lang)}</span></div>
             <div className="big">{fmt(col)} {t.da}</div>
             <div className="bar"><i style={{ width: `${pct}%` }} /></div>
             <div>{pct}% · {fmt(exp)} {t.da} {t.expected}</div>
           </div>
         )}
         {isOwner && (
-          <div className="card"><div className="lbl">{t.unpaid}</div><div className="kpi" style={{ color: "var(--bad)" }}>{fmt(Math.max(0, exp - col))} {t.da}</div><div className="lbl">{unpaid.length}</div></div>
+          <div className="card stat">
+            <span className="stat-ico bad"><Icon name="alert" /></span>
+            <div><div className="lbl">{t.unpaid}</div><div className="kpi" style={{ color: "var(--bad)" }}>{fmt(Math.max(0, exp - col))} {t.da}</div><div className="lbl">{unpaid.length} {t.students.toLowerCase()}</div></div>
+          </div>
         )}
-        <div className="card"><div className="lbl">{t.students}</div><div className="kpi">{students.length}</div><div className="lbl">{groups.length} {t.groups.toLowerCase()}</div></div>
-        <div className="card"><h3>{t.today}</h3><TodayList groups={groups} T={T} /></div>
-        <div className="card" style={{ gridColumn: "1/-1" }}>
-          <h3>{t.unpaidList} ({unpaid.length})</h3>
-          {!lines.length && <p className="empty">{groups.length ? t.noStudents : t.noGroups}</p>}
-          {!!lines.length && !unpaid.length && <p className="empty">{t.allPaid}</p>}
+        <div className="card stat">
+          <span className="stat-ico"><Icon name="students" /></span>
+          <div><div className="lbl">{t.students}</div><div className="kpi">{students.length}</div><div className="lbl">{groups.length} {t.groups.toLowerCase()}</div></div>
+        </div>
+        <div className="card"><h3><Icon name="calendar" size={18} />{t.today}</h3><TodayList groups={groups} T={T} /></div>
+        <div className="card full">
+          <h3><Icon name="payments" size={18} />{t.unpaidList} ({unpaid.length})</h3>
+          {!lines.length && (groups.length
+            ? <Empty compact art="notebook" title={t.noStudents} hint={t.emptyStudentsHint} action={<Link href="/students"><button className="pri small"><Icon name="plus" size={16} />{t.addStudent}</button></Link>} />
+            : <Empty compact art="board" title={t.noGroups} hint={t.emptyGroupsHint} action={<Link href="/groups"><button className="pri small"><Icon name="plus" size={16} />{t.addGroup}</button></Link>} />)}
+          {!!lines.length && !unpaid.length && <Empty compact art="done" title={t.allPaid} hint={t.allPaidHint} />}
           {unpaid.slice(0, 30).map((l) => (
             <div className="row" key={l.key}>
-              <span className="grow"><b>{l.s.name}</b><br /><span className="lbl">{l.g.subject} · {fmt(l.g.fee)} {t.da}</span></span>
-              {l.s.parent_phone && <a className="wa" target="_blank" rel="noopener noreferrer" href={waLink(l.s.parent_phone, t.msg(l.s.name, l.g.subject, monthLabel(month, lang), member.centre.name))}>{t.remind}</a>}
-              <button onClick={() => setCollect(l)}>{t.collect}</button>
+              <span className="who"><Avatar name={l.s.name} /><span><b>{l.s.name}</b><br /><span className="lbl">{l.g.subject} · {fmt(l.g.fee)} {t.da}</span></span></span>
+              {l.s.parent_phone && <a className="wa small" target="_blank" rel="noopener noreferrer" href={waLink(l.s.parent_phone, t.msg(l.s.name, l.g.subject, monthLabel(month, lang), member.centre.name))}><Icon name="chat" size={16} />{t.remind}</a>}
+              <button className="small" onClick={() => setCollect(l)}><Icon name="cash" size={16} />{t.collect}</button>
             </div>
           ))}
         </div>
@@ -93,17 +123,25 @@ function TeacherHome() {
     return { ...core, sessions };
   }, [member.centre.id, month]);
 
-  if (error) return <p className="err">{error}</p>;
-  if (loading && !data) return <p className="lbl">{t.loading}</p>;
+  if (error) return <ErrorBox msg={error} />;
+  if (loading && !data) return <Loading />;
   return (
     <>
-      <h1>{t.teacherHome}</h1>
+      <Hello title={t.teacherHome} />
       <div className="grid">
-        <div className="card" style={{ gridColumn: "1/-1" }}><TodayList groups={data.groups} T={data.T} /></div>
-        <div className="card"><div className="lbl">{t.thisMonthSessions} · {monthLabel(month, lang)}</div><div className="kpi">{data.sessions}</div></div>
-        <div className="card"><div className="lbl">{t.groups}</div>
-          {data.groups.map((g) => <div key={g.id} className="row"><span className="grow">{g.subject}</span><span className="lbl">{(g.days || []).map((d) => t.days[d]).join(" / ")} {g.start_time}</span></div>)}
-          {!data.groups.length && <p className="empty">{t.noGroups}</p>}
+        <div className="card full"><h3><Icon name="calendar" size={18} />{t.today}</h3><TodayList groups={data.groups} T={data.T} /></div>
+        <div className="card stat">
+          <span className="stat-ico ok"><Icon name="attendance" /></span>
+          <div><div className="lbl">{t.thisMonthSessions} · <span style={{ textTransform: "capitalize" }}>{monthLabel(month, lang)}</span></div><div className="kpi">{data.sessions}</div></div>
+        </div>
+        <div className="card"><h3><Icon name="groups" size={18} />{t.groups}</h3>
+          {data.groups.map((g) => (
+            <div key={g.id} className="row">
+              <span className="subj"><Icon name={subjectIcon(g.subject)} /></span>
+              <span className="grow"><b>{g.subject}</b><br /><span className="lbl">{(g.days || []).map((d) => t.days[d]).join(" / ")} {g.start_time ? g.start_time.slice(0, 5) : ""}</span></span>
+            </div>
+          ))}
+          {!data.groups.length && <Empty compact art="board" title={t.noGroups} />}
         </div>
       </div>
     </>

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
+import { Mark } from "@/components/Illustration";
 
 export default function Home() {
   const { session, member, ready } = useApp();
@@ -14,5 +15,5 @@ export default function Home() {
     else if (!member) router.replace("/onboarding");
     else router.replace("/dashboard");
   }, [ready, session, member, router]);
-  return <div className="auth"><p className="lbl">{t.loading}</p></div>;
+  return <div className="auth"><div className="loadbox"><Mark size={56} /><p className="lbl">{t.loading}</p></div></div>;
 }

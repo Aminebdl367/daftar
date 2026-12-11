@@ -7,6 +7,8 @@ import { useI18n } from "@/lib/i18n";
 import { useLoad, must } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
 import { currentMonth, isoDate } from "@/lib/utils";
+import Icon, { subjectIcon } from "@/components/Icon";
+import { Avatar, Empty, ErrorBox, Loading, PageHead } from "@/components/ui";
 
 export default function AttendancePage() {
   return <Suspense fallback={null}><Attendance /></Suspense>;
@@ -52,34 +54,40 @@ function Attendance() {
     toast(error ? error.message : t.saved);
   }
 
-  if (error) return <p className="err">{error}</p>;
-  if (loading && !core) return <p className="lbl">{t.loading}</p>;
-  if (!core.groups.length) return <><h1>{t.attendance}</h1><p className="empty">{t.noGroups}</p></>;
+  if (error) return <ErrorBox msg={error} />;
+  if (loading && !core) return <Loading />;
+  if (!core.groups.length) return <><PageHead icon="attendance" title={t.attendance} /><div className="card"><Empty art="board" title={t.noGroups} hint={t.emptyGroupsHint} /></div></>;
   const g = core.G[gid];
   const present = students.filter((s) => marks[s.id] !== false).length;
 
   return (
     <>
-      <h1>{t.attendance}</h1>
+      <PageHead icon="attendance" title={t.attendance} />
       <div className="tools">
         <select aria-label={t.chooseGroup} value={gid} onChange={(e) => setGid(e.target.value)}>
-          {core.groups.map((x) => <option key={x.id} value={x.id}>{x.subject} — {(x.days || []).map((d) => t.days[d]).join("/")} {x.start_time || ""}</option>)}
+          {core.groups.map((x) => <option key={x.id} value={x.id}>{x.subject} — {(x.days || []).map((d) => t.days[d]).join("/")} {x.start_time ? x.start_time.slice(0, 5) : ""}</option>)}
         </select>
         <input type="date" aria-label={t.date} value={day} max={isoDate()} onChange={(e) => setDay(e.target.value)} />
       </div>
       <div className="card">
-        <div className="row"><span className="grow lbl">{g ? (core.T[g.teacher_id]?.name || t.noTeacher) : ""} · {present}/{students.length} {t.present.toLowerCase()}</span></div>
-        {!students.length && <p className="empty">{t.noStudents}</p>}
+        {g && (
+          <div className="gh" style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 6 }}>
+            <span className="subj"><Icon name={subjectIcon(g.subject)} /></span>
+            <span className="grow"><b>{g.subject}</b><br /><span className="lbl meta"><Icon name="teachers" size={14} />{core.T[g.teacher_id]?.name || t.noTeacher}</span></span>
+            <span className="tag paid" style={{ fontSize: 14 }}><Icon name="check" />{present}/{students.length} {t.present.toLowerCase()}</span>
+          </div>
+        )}
+        {!students.length && <Empty compact art="notebook" title={t.noStudents} hint={t.emptyStudentsHint} />}
         {students.map((s) => {
           const p = marks[s.id] !== false;
           return (
             <div className="row" key={s.id}>
-              <span className="grow">{s.name}</span>
-              <button className={`tog ${p ? "p" : "a"}`} aria-pressed={p} onClick={() => setMarks((m) => ({ ...m, [s.id]: !p }))}>{p ? t.present : t.absent}</button>
+              <span className="who"><Avatar name={s.name} size={34} /><span>{s.name}</span></span>
+              <button className={`tog ${p ? "p" : "a"}`} aria-pressed={p} onClick={() => setMarks((m) => ({ ...m, [s.id]: !p }))}><Icon name={p ? "check" : "x"} size={18} />{p ? t.present : t.absent}</button>
             </div>
           );
         })}
-        {!!students.length && <div className="btns"><button className="pri" disabled={busy} onClick={save}>{t.saveAttendance}</button></div>}
+        {!!students.length && <div className="btns"><button className="pri" disabled={busy} onClick={save}><Icon name="check" size={18} />{t.saveAttendance}</button></div>}
       </div>
     </>
   );

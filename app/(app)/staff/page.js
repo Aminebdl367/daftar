@@ -4,6 +4,8 @@ import { supabase } from "@/lib/supabase";
 import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
 import { useLoad, must } from "@/lib/useLoad";
+import Icon from "@/components/Icon";
+import { Avatar, ErrorBox, Loading, PageHead } from "@/components/ui";
 
 export default function Staff() {
   const { member, toast } = useApp();
@@ -39,25 +41,25 @@ export default function Staff() {
     if (error) toast(error.message); else reload();
   }
 
-  if (error) return <p className="err">{error}</p>;
-  if (loading && !data) return <p className="lbl">{t.loading}</p>;
+  if (error) return <ErrorBox msg={error} />;
+  if (loading && !data) return <Loading />;
   const tName = Object.fromEntries(data.teachers.map((x) => [x.id, x.name]));
 
   return (
     <>
-      <h1>{t.staff}</h1>
+      <PageHead icon="staff" title={t.staff} sub={String(data.members.length)} />
       <div className="grid">
         <div className="card">
           {data.members.map((m) => (
             <div className="row" key={m.id}>
-              <span className="grow"><b dir="ltr">{m.email}</b><br /><span className="lbl">{t.roles[m.role]}{m.teacher_id ? ` · ${tName[m.teacher_id] || ""}` : ""}</span></span>
-              <span className={`tag ${m.user_id ? "paid" : "due"}`}>{m.user_id ? t.active : t.pending}</span>
-              {m.role !== "owner" && <button className="small danger" onClick={() => remove(m.id)}>{t.delete}</button>}
+              <span className="who"><Avatar name={m.email} size={36} /><span><b dir="ltr" style={{ wordBreak: "break-all" }}>{m.email}</b><br /><span className="lbl">{t.roles[m.role]}{m.teacher_id ? ` · ${tName[m.teacher_id] || ""}` : ""}</span></span></span>
+              <span className={`tag ${m.user_id ? "paid" : "due"}`}><Icon name={m.user_id ? "check" : "mail"} />{m.user_id ? t.active : t.pending}</span>
+              {m.role !== "owner" && <button className="small danger" aria-label={`${t.delete} ${m.email}`} onClick={() => remove(m.id)}><Icon name="trash" size={16} />{t.delete}</button>}
             </div>
           ))}
         </div>
         <form className="card" onSubmit={invite}>
-          <h3>{t.inviteStaff}</h3>
+          <h3><Icon name="userPlus" size={18} />{t.inviteStaff}</h3>
           <label className="f" htmlFor="ie">{t.email}</label>
           <input id="ie" type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <label className="f" htmlFor="ir">{t.role}</label>
@@ -73,8 +75,8 @@ export default function Staff() {
             </select>
             {!data.teachers.length && <p className="lbl">{t.noTeachers}</p>}
           </>}
-          {err && <p className="err">{err}</p>}
-          <div className="btns"><button className="pri" disabled={busy}>{t.add}</button></div>
+          {err && <p className="err errbox"><Icon name="alert" size={18} /><span>{err}</span></p>}
+          <div className="btns"><button className="pri" disabled={busy}><Icon name="plus" size={18} />{t.add}</button></div>
           <p className="lbl">{t.inviteHint}</p>
         </form>
       </div>
