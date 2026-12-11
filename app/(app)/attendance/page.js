@@ -9,6 +9,7 @@ import { loadCore } from "@/lib/data";
 import { currentMonth, isoDate } from "@/lib/utils";
 import Icon, { subjectIcon } from "@/components/Icon";
 import { Avatar, Empty, ErrorBox, Loading, PageHead } from "@/components/ui";
+import ScanModal from "@/components/ScanModal";
 
 export default function AttendancePage() {
   return <Suspense fallback={null}><Attendance /></Suspense>;
@@ -23,6 +24,7 @@ function Attendance() {
   const [day, setDay] = useState(isoDate());
   const [marks, setMarks] = useState({});
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     if (!core || gid) return;
@@ -46,9 +48,9 @@ function Attendance() {
     return () => { alive = false; };
   }, [core, gid, day, toast]);
 
-  async function save() {
+  async function save(m = marks) {
     setBusy(true);
-    const rows = students.map((s) => ({ centre_id: member.centre.id, group_id: gid, student_id: s.id, day, present: marks[s.id] !== false }));
+    const rows = students.map((s) => ({ centre_id: member.centre.id, group_id: gid, student_id: s.id, day, present: m[s.id] !== false }));
     const { error } = await supabase.from("attendance").upsert(rows, { onConflict: "group_id,student_id,day" });
     setBusy(false);
     toast(error ? error.message : t.saved);
@@ -62,7 +64,9 @@ function Attendance() {
 
   return (
     <>
-      <PageHead icon="attendance" title={t.attendance} />
+      <PageHead icon="attendance" title={t.attendance}>
+        {!!students.length && <button onClick={() => setScanning(true)}><Icon name="scan" size={18} />{t.scanCards}</button>}
+      </PageHead>
       <div className="tools">
         <select aria-label={t.chooseGroup} value={gid} onChange={(e) => setGid(e.target.value)}>
           {core.groups.map((x) => <option key={x.id} value={x.id}>{x.subject} — {(x.days || []).map((d) => t.days[d]).join("/")} {x.start_time ? x.start_time.slice(0, 5) : ""}</option>)}
@@ -87,8 +91,18 @@ function Attendance() {
             </div>
           );
         })}
-        {!!students.length && <div className="btns"><button className="pri" disabled={busy} onClick={save}><Icon name="check" size={18} />{t.saveAttendance}</button></div>}
+        {!!students.length && <div className="btns"><button className="pri" disabled={busy} onClick={() => save()}><Icon name="check" size={18} />{t.saveAttendance}</button></div>}
       </div>
+      {scanning && (
+        <ScanModal students={students} others={core.students}
+          onScan={(id) => setMarks((m) => ({ ...m, [id]: true }))}
+          onFinish={(seen) => {
+            // Scanned students are present, everyone else in the group is absent; then it is saved.
+            const m = Object.fromEntries(students.map((s) => [s.id, seen.has(s.id)]));
+            setMarks(m); setScanning(false); save(m);
+          }}
+          onClose={() => setScanning(false)} />
+      )}
     </>
   );
 }

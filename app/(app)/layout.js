@@ -8,7 +8,7 @@ import LangSwitch from "@/components/LangSwitch";
 import Icon from "@/components/Icon";
 import Modal from "@/components/Modal";
 import { Mark } from "@/components/Illustration";
-import { NAV } from "@/lib/nav";
+import { NAV, EXTRA } from "@/lib/nav";
 
 // On phones the bottom bar holds at most 5 buttons: the first 4 pages, then "More" for the rest.
 const PHONE_SLOTS = 4;
@@ -20,18 +20,19 @@ export default function AppLayout({ children }) {
   const path = usePathname();
   const here = path.split("/")[1];
   const allowed = member ? NAV[member.role] : [];
+  const reachable = member ? [...allowed, ...(EXTRA[member.role] || [])] : [];
   const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
     if (!session) router.replace("/login");
     else if (!member) router.replace("/onboarding");
-    else if (!allowed.includes(here)) router.replace("/dashboard");
-  }, [ready, session, member, here, allowed, router]);
+    else if (!reachable.includes(here)) router.replace("/dashboard");
+  }, [ready, session, member, here, reachable, router]);
 
   useEffect(() => { setSheet(false); }, [path]);
 
-  if (!ready || !member || !allowed.includes(here)) {
+  if (!ready || !member || !reachable.includes(here)) {
     return <div className="auth"><div className="loadbox"><Mark size={56} /><p className="lbl">{t.loading}</p></div></div>;
   }
 

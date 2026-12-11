@@ -5,7 +5,10 @@ import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
-import { currentMonth } from "@/lib/utils";
+import Link from "next/link";
+import { currentMonth, fmt, parentUrl, waLink } from "@/lib/utils";
+import { loadOwed } from "@/lib/balance";
+import ImportModal from "@/components/ImportModal";
 import Modal from "@/components/Modal";
 import Icon, { subjectIcon } from "@/components/Icon";
 import { Avatar, Empty, ErrorBox, Loading, PageHead } from "@/components/ui";
@@ -14,21 +17,27 @@ export default function Students() {
   const { member } = useApp();
   const { t } = useI18n();
   const month = currentMonth();
-  const [data, reload, loading, error] = useLoad(() => loadCore(member.centre.id, month), [member.centre.id, month]);
+  const [data, reload, loading, error] = useLoad(async () => {
+    const [core, owed] = await Promise.all([loadCore(member.centre.id, month), loadOwed(member.centre.id)]);
+    return { ...core, owed };
+  }, [member.centre.id, month]);
+  const [importing, setImporting] = useState(false);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState(null);
 
   if (error) return <ErrorBox msg={error} />;
   if (loading && !data) return <Loading />;
-  const { students, groups, enrollments, lines, G } = data;
+  const { students, groups, enrollments, lines, G, owed } = data;
   const list = students.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()) || (s.parent_phone || "").includes(q));
   const paidKey = Object.fromEntries(lines.map((l) => [l.key, !!l.p]));
-  const add = () => setEditing({ name: "", level: 2, parent_phone: "", groupIds: [] });
+  const add = () => setEditing({ name: "", level: 2, parent_phone: "", groupIds: [], startMonth: month });
 
   return (
     <>
       <PageHead icon="students" title={t.students} sub={`${students.length} · ${groups.length} ${t.groups.toLowerCase()}`}>
         <button className="pri" onClick={add}><Icon name="plus" size={18} />{t.addStudent}</button>
+        <button onClick={() => setImporting(true)}><Icon name="upload" size={18} />{t.importList}</button>
+        {!!students.length && <Link href="/cards" className="btnlink"><Icon name="cards" size={18} />{t.cards}</Link>}
       </PageHead>
       {!!students.length && (
         <div className="tools">
@@ -36,7 +45,7 @@ export default function Students() {
         </div>
       )}
       <div className="card">
-        {!students.length && <Empty art="notebook" title={t.noStudents} hint={t.emptyStudentsHint} action={<button className="pri" onClick={add}><Icon name="plus" size={18} />{t.addStudent}</button>} />}
+        {!students.length && <Empty art="notebook" title={t.noStudents} hint={t.emptyStudentsHint} action={<div className="btns" style={{ justifyContent: "center" }}><button className="pri" onClick={add}><Icon name="plus" size={18} />{t.addStudent}</button><button onClick={() => setImporting(true)}><Icon name="upload" size={18} />{t.importList}</button></div>} />}
         {!!students.length && !list.length && <p className="empty">{t.noMatch}</p>}
         {list.map((s) => {
           const gs = enrollments.filter((e) => e.student_id === s.id && G[e.group_id]);
@@ -46,12 +55,13 @@ export default function Students() {
               <span className="grow">{gs.map((e) => {
                 const ok = paidKey[`${s.id}|${e.group_id}`];
                 return <span key={e.id} className={`tag ${ok ? "paid" : "due"}`}><Icon name={ok ? "check" : "clock"} />{G[e.group_id].subject} · {ok ? t.paid : t.due}</span>;
-              })}</span>
-              <button className="small" onClick={() => setEditing({ ...s, groupIds: gs.map((e) => e.group_id) })}><Icon name="edit" size={16} />{t.edit}</button>
+              })}{owed.byStudent[s.id] && <span className="tag due"><Icon name="alert" />{t.owed} · {fmt(owed.byStudent[s.id].total)} {t.da}</span>}</span>
+              <button className="small" onClick={() => setEditing({ ...s, groupIds: gs.map((e) => e.group_id), startMonth: month })}><Icon name="edit" size={16} />{t.edit}</button>
             </div>
           );
         })}
       </div>
+      {importing && <ImportModal groups={groups} students={students} onClose={() => setImporting(false)} onDone={() => { setImporting(false); reload(); }} />}
       {editing && <StudentForm init={editing} groups={groups} enrollments={enrollments} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
     </>
   );
@@ -85,7 +95,7 @@ function StudentForm({ init, groups, enrollments, onClose, onSaved }) {
     const add = f.groupIds.filter((g) => !current.includes(g));
     const remove = current.filter((g) => !f.groupIds.includes(g));
     if (add.length) {
-      const { error } = await supabase.from("enrollments").insert(add.map((g) => ({ centre_id: member.centre.id, student_id: id, group_id: g })));
+      const { error } = await supabase.from("enrollments").insert(add.map((g) => ({ centre_id: member.centre.id, student_id: id, group_id: g, start_month: f.startMonth || currentMonth() })));
       if (error) { setErr(error.message); setBusy(false); return; }
     }
     if (remove.length) {
@@ -123,10 +133,43 @@ function StudentForm({ init, groups, enrollments, onClose, onSaved }) {
             </label>
           ))}
         </div>
+        {f.groupIds.some((g) => !enrollments.some((x) => x.student_id === f.id && x.group_id === g)) && (
+          <>
+            <label className="f" htmlFor="sm">{t.billFrom}</label>
+            <input id="sm" type="month" value={f.startMonth || ""} max={currentMonth()} onChange={(e) => set("startMonth", e.target.value)} />
+            <p className="lbl" style={{ margin: "4px 0 0" }}>{t.billFromHint}</p>
+          </>
+        )}
         {err && <p className="err errbox"><Icon name="alert" size={18} /><span>{err}</span></p>}
         <div className="btns"><button className="pri" disabled={busy}><Icon name="check" size={18} />{t.save}</button><button type="button" onClick={onClose}>{t.cancel}</button></div>
+        {f.id && f.parent_token && <ParentLink s={f} onReset={(tok) => set("parent_token", tok)} />}
         {f.id && <div className="btns"><button type="button" className="danger" onClick={remove}><Icon name="trash" size={18} />{t.delete}</button></div>}
       </form>
     </Modal>
+  );
+}
+
+// The student's private page for parents: send it on WhatsApp, copy it, or replace it if it leaked.
+function ParentLink({ s, onReset }) {
+  const { t } = useI18n();
+  const { member, toast } = useApp();
+  const url = parentUrl(s.parent_token);
+  async function reset() {
+    if (!window.confirm(t.resetLinkHint)) return;
+    const { data, error } = await supabase.rpc("reset_parent_token", { p_student: s.id });
+    if (error) { toast(error.message); return; }
+    onReset(data); toast(t.saved);
+  }
+  return (
+    <div className="plink">
+      <b><Icon name="link" size={18} />{t.parentLink}</b>
+      <p className="lbl">{t.parentLinkHint}</p>
+      <code dir="ltr">{url}</code>
+      <div className="btns">
+        {s.parent_phone && <a className="wa" target="_blank" rel="noopener noreferrer" href={waLink(s.parent_phone, t.msgLink(s.name, url, member.centre.name))}><Icon name="chat" size={18} />{t.shareLink}</a>}
+        <button type="button" onClick={() => navigator.clipboard?.writeText(url).then(() => toast(t.copied)).catch(() => {})}><Icon name="copy" size={18} />{t.copyLink}</button>
+        <button type="button" onClick={reset}><Icon name="refresh" size={18} />{t.resetLink}</button>
+      </div>
+    </div>
   );
 }

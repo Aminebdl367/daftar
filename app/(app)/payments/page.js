@@ -4,7 +4,9 @@ import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
-import { currentMonth, fmt, monthLabel, waLink } from "@/lib/utils";
+import { currentMonth, fmt } from "@/lib/utils";
+import { loadOwed, payable } from "@/lib/balance";
+import { logReminder, reminderLink } from "@/components/Reminders";
 import Icon from "@/components/Icon";
 import { Avatar, Empty, ErrorBox, Loading, MonthSwitch, PageHead } from "@/components/ui";
 import { CollectModal, ReceiptModal } from "@/components/PaymentModals";
@@ -14,7 +16,10 @@ export default function Payments() {
   const { t, lang } = useI18n();
   const [month, setMonth] = useState(currentMonth());
   const [gf, setGf] = useState("all");
-  const [data, reload, loading, error] = useLoad(() => loadCore(member.centre.id, month), [member.centre.id, month]);
+  const [data, reload, loading, error] = useLoad(async () => {
+    const [core, owed] = await Promise.all([loadCore(member.centre.id, month), loadOwed(member.centre.id)]);
+    return { ...core, owed };
+  }, [member.centre.id, month]);
   const [collect, setCollect] = useState(null);
   const [receipt, setReceipt] = useState(null);
 
@@ -23,6 +28,17 @@ export default function Payments() {
   const lines = data.lines.filter((l) => gf === "all" || l.g.id === gf).sort((a, b) => (!!a.p - !!b.p) || a.s.name.localeCompare(b.s.name));
   const methodName = { cash: t.cash, chargily: "Chargily", baridimob: t.baridimob };
   const paidN = lines.filter((l) => l.p).length;
+  const { owed, G } = data;
+  // Months owed before the one shown, for this student in this group.
+  const lateOf = (l) => (owed.byLine[l.key]?.months || []).filter((m) => m.month < month);
+  // Months that can be collected for this line: the month shown first if unpaid, then the late ones.
+  const optsOf = (l) => {
+    const all = payable(owed.byLine[l.key], G);
+    let here = all.filter((o) => o.month === month);
+    if (!l.p && !here.length) here = [{ g: l.g, month }]; // a future month can be paid ahead
+    const rest = all.filter((o) => o.month !== month);
+    return [...here, ...rest];
+  };
 
   return (
     <>
@@ -47,13 +63,16 @@ export default function Payments() {
                   <td><span className="who"><Avatar name={l.s.name} size={34} /><b>{l.s.name}</b></span></td>
                   <td className="num"><b>{fmt(l.p ? l.p.amount : l.g.fee)}</b> {t.da}</td>
                   <td className="lbl">{l.g.subject}</td>
-                  <td><span className={`tag ${l.p ? "paid" : "due"}`}><Icon name={l.p ? "check" : "clock"} />{l.p ? `${t.paid} · ${methodName[l.p.method]}` : t.due}</span></td>
+                  <td><span className={`tag ${l.p ? "paid" : "due"}`}><Icon name={l.p ? "check" : "clock"} />{l.p ? `${t.paid} · ${methodName[l.p.method]}` : t.due}</span>
+                    {!!lateOf(l).length && <span className="tag due"><Icon name="alert" />{t.late(lateOf(l).length)}</span>}</td>
                   <td className="wide">
                     <div className="acts">
-                      {l.p ? <button className="small" onClick={() => setReceipt(l)}><Icon name="receipt" size={16} />{t.receipt}</button> : <>
-                        <button className="small pri" onClick={() => setCollect(l)}><Icon name="cash" size={16} />{t.collect}</button>
-                        {l.s.parent_phone && <a className="wa small" target="_blank" rel="noopener noreferrer" href={waLink(l.s.parent_phone, t.msg(l.s.name, l.g.subject, monthLabel(month, lang), member.centre.name))}><Icon name="chat" size={16} />WhatsApp</a>}
-                      </>}
+                      {l.p && <button className="small" onClick={() => setReceipt(l)}><Icon name="receipt" size={16} />{t.receipt}</button>}
+                      {!!optsOf(l).length && <button className={`small ${l.p ? "" : "pri"}`} onClick={() => setCollect({ line: l, opts: optsOf(l) })}><Icon name="cash" size={16} />{l.p ? t.collectLate : t.collect}</button>}
+                      {(!l.p || !!lateOf(l).length) && l.s.parent_phone && owed.byStudent[l.s.id] && (
+                        <a className="wa small" target="_blank" rel="noopener noreferrer" onClick={() => logReminder(member, l.s, owed.byStudent[l.s.id].total)}
+                          href={reminderLink({ s: l.s, entry: owed.byStudent[l.s.id], G, t, lang, centre: member.centre.name })}><Icon name="chat" size={16} />WhatsApp</a>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -62,7 +81,7 @@ export default function Payments() {
           </table>
         )}
       </div>
-      {collect && <CollectModal line={collect} month={month} onClose={() => setCollect(null)} onDone={(l) => { setCollect(null); setReceipt(l); reload(); }} />}
+      {collect && <CollectModal line={collect.line} month={month} options={collect.opts} onClose={() => setCollect(null)} onDone={(l) => { setCollect(null); setReceipt(l); reload(); }} />}
       {receipt && <ReceiptModal line={receipt} onClose={() => setReceipt(null)} onCancelled={() => { setReceipt(null); reload(); }} />}
     </>
   );

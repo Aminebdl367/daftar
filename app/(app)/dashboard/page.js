@@ -6,7 +6,9 @@ import { useApp } from "@/lib/app";
 import { useI18n } from "@/lib/i18n";
 import { useLoad, must } from "@/lib/useLoad";
 import { loadCore } from "@/lib/data";
-import { currentMonth, fmt, monthLabel, waLink, monthRange } from "@/lib/utils";
+import { currentMonth, fmt, monthLabel, monthRange } from "@/lib/utils";
+import { loadOwed, payable } from "@/lib/balance";
+import { loadReminderLog, logReminder, reminderLink, RemindedTag, ReminderQueue } from "@/components/Reminders";
 import { CollectModal, ReceiptModal } from "@/components/PaymentModals";
 import Icon, { subjectIcon } from "@/components/Icon";
 import Illustration from "@/components/Illustration";
@@ -53,19 +55,29 @@ function StaffHome() {
   const { member } = useApp();
   const { t, lang } = useI18n();
   const month = currentMonth();
-  const [data, reload, loading, error] = useLoad(() => loadCore(member.centre.id, month), [member.centre.id, month]);
+  const [data, reload, loading, error] = useLoad(async () => {
+    const [core, owed, reminded] = await Promise.all([loadCore(member.centre.id, month), loadOwed(member.centre.id), loadReminderLog(member.centre.id)]);
+    return { ...core, owed, reminded };
+  }, [member.centre.id, month]);
   const [collect, setCollect] = useState(null);
   const [receipt, setReceipt] = useState(null);
+  const [queue, setQueue] = useState(false);
+  const [sentNow, setSentNow] = useState({});
 
   // The greeting only needs the centre's name, so it shows right away while the figures load.
   if (error) return <><Hello title={member.centre.name} /><ErrorBox msg={error} /></>;
   if (loading && !data) return <><Hello title={member.centre.name} /><Loading noHead /></>;
-  const { lines, groups, students, T } = data;
+  const { lines, groups, students, T, G, S, owed } = data;
   const exp = lines.reduce((a, l) => a + l.g.fee, 0);
   const col = data.payments.reduce((a, p) => a + p.amount, 0);
-  const unpaid = lines.filter((l) => !l.p);
   const pct = exp ? Math.min(100, Math.round((col / exp) * 100)) : 0;
   const isOwner = member.role === "owner";
+  // One row per student who owes anything, this month or earlier, biggest amount first.
+  const debtors = Object.entries(owed.byStudent).filter(([sid]) => S[sid]).map(([sid, entry]) => ({ s: S[sid], entry }))
+    .sort((a, b) => b.entry.total - a.entry.total || a.s.name.localeCompare(b.s.name));
+  const remindable = debtors.filter((d) => d.s.parent_phone);
+  const lastSent = (sid) => sentNow[sid] || data.reminded[sid];
+  const markSent = (sid) => setSentNow((m) => ({ ...m, [sid]: new Date().toISOString() }));
 
   return (
     <>
@@ -83,7 +95,7 @@ function StaffHome() {
         {isOwner && (
           <div className="card stat">
             <span className="stat-ico bad"><Icon name="alert" /></span>
-            <div><div className="lbl">{t.unpaid}</div><div className="kpi" style={{ color: "var(--bad)" }}>{fmt(Math.max(0, exp - col))} {t.da}</div><div className="lbl">{unpaid.length} {t.students.toLowerCase()}</div></div>
+            <div><div className="lbl">{t.unpaidKpi}</div><div className="kpi" style={{ color: "var(--bad)" }}>{fmt(owed.total)} {t.da}</div><div className="lbl">{debtors.length} {t.students.toLowerCase()}</div></div>
           </div>
         )}
         <div className="card stat">
@@ -92,21 +104,34 @@ function StaffHome() {
         </div>
         <div className="card"><h3><Icon name="calendar" size={18} />{t.today}</h3><TodayList groups={groups} T={T} /></div>
         <div className="card full">
-          <h3><Icon name="payments" size={18} />{t.unpaidList} ({unpaid.length})</h3>
-          {!lines.length && (groups.length
+          <div className="cardhead">
+            <h3><Icon name="payments" size={18} />{t.unpaidList} ({debtors.length})</h3>
+            {!!remindable.length && <button className="small wa-btn" onClick={() => setQueue(true)}><Icon name="send" size={16} />{t.remindAll(remindable.length)}</button>}
+          </div>
+          {debtors.length > remindable.length && <p className="lbl" style={{ marginTop: 0 }}>{t.noPhoneN(debtors.length - remindable.length)}</p>}
+          {!lines.length && !debtors.length && (groups.length
             ? <Empty compact art="notebook" title={t.noStudents} hint={t.emptyStudentsHint} action={<Link href="/students"><button className="pri small"><Icon name="plus" size={16} />{t.addStudent}</button></Link>} />
             : <Empty compact art="board" title={t.noGroups} hint={t.emptyGroupsHint} action={<Link href="/groups"><button className="pri small"><Icon name="plus" size={16} />{t.addGroup}</button></Link>} />)}
-          {!!lines.length && !unpaid.length && <Empty compact art="done" title={t.allPaid} hint={t.allPaidHint} />}
-          {unpaid.slice(0, 30).map((l) => (
-            <div className="row" key={l.key}>
-              <span className="who"><Avatar name={l.s.name} /><span><b>{l.s.name}</b><br /><span className="lbl">{l.g.subject} · {fmt(l.g.fee)} {t.da}</span></span></span>
-              {l.s.parent_phone && <a className="wa small" target="_blank" rel="noopener noreferrer" href={waLink(l.s.parent_phone, t.msg(l.s.name, l.g.subject, monthLabel(month, lang), member.centre.name))}><Icon name="chat" size={16} />{t.remind}</a>}
-              <button className="small" onClick={() => setCollect(l)}><Icon name="cash" size={16} />{t.collect}</button>
-            </div>
-          ))}
+          {!!lines.length && !debtors.length && <Empty compact art="done" title={t.allPaid} hint={t.allPaidHint} />}
+          {debtors.slice(0, 40).map(({ s, entry }) => {
+            const opts = payable(entry, G);
+            const n = new Set(entry.months.map((m) => m.month)).size;
+            return (
+              <div className="row" key={s.id}>
+                <span className="who"><Avatar name={s.name} /><span><b>{s.name}</b><br />
+                  <span className="lbl">{[...new Set(entry.months.map((m) => G[m.group_id]?.subject))].join(", ")} · {t.nMonths(n)}</span></span></span>
+                <span className="tag due"><Icon name="clock" />{fmt(entry.total)} {t.da}</span>
+                <RemindedTag at={lastSent(s.id)} />
+                {s.parent_phone && <a className="wa small" target="_blank" rel="noopener noreferrer" onClick={() => { logReminder(member, s, entry.total); markSent(s.id); }}
+                  href={reminderLink({ s, entry, G, t, lang, centre: member.centre.name })}><Icon name="chat" size={16} />{t.remind}</a>}
+                {!!opts.length && <button className="small" onClick={() => setCollect({ line: { s, g: opts[0].g }, opts })}><Icon name="cash" size={16} />{t.collect}</button>}
+              </div>
+            );
+          })}
         </div>
       </div>
-      {collect && <CollectModal line={collect} month={month} onClose={() => setCollect(null)} onDone={(l) => { setCollect(null); setReceipt(l); reload(); }} />}
+      {queue && <ReminderQueue items={remindable} G={G} onClose={() => setQueue(false)} onSent={markSent} />}
+      {collect && <CollectModal line={collect.line} month={month} options={collect.opts} onClose={() => setCollect(null)} onDone={(l) => { setCollect(null); setReceipt(l); reload(); }} />}
       {receipt && <ReceiptModal line={receipt} onClose={() => setReceipt(null)} onCancelled={() => { setReceipt(null); reload(); }} />}
     </>
   );
