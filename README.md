@@ -1,22 +1,14 @@
-# Daftar
+# Daftar — دفتر
 
-Management app for Algerian tutoring centres (écoles de soutien): students, groups, attendance, payments, teacher pay. Next.js + Supabase, hosted on Vercel.
+Management app for Algerian tutoring centres (écoles de soutien): students, groups, attendance, monthly payments with receipts, teacher pay, and staff roles (owner, receptionist, teacher). French and Arabic. Installable on a phone's home screen (PWA, with an offline screen).
 
-## ⚠️ Partial source (work in progress)
+- **Stack:** Next.js (App Router) + Supabase (Postgres, Auth, row-level security), hosted on Vercel.
+- **Environment variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key). Copy `.env.example` to `.env.local` and fill them in.
+- **Database:** schema and security policies live in the Supabase project `daftar` (migrations `daftar_core`, `same_centre_guards`, `move_helpers_private`).
 
-This first commit holds the 22 files that could be recovered from the Vercel production deployment of Dec 10. 17 files are still missing and will be added from the full backup (`daftar-source.zip`) in the next commit. **Do not deploy from this repo yet.**
+This code matches the production deployment of Dec 10, 2026 file for file.
 
-Missing for now:
-- `app/(app)/{attendance,dashboard,groups,payments,settings,staff,students,teachers}/page.js`
-- `app/globals.css`, `app/login/page.js`, `app/onboarding/page.js`
-- `components/PaymentModals.js`, `lib/app.js`, `lib/i18n.js`
-- `public/offline.html`, `public/icon-512.png`, `public/icon-maskable-512.png`
-
-## Setup
-
-Copy `.env.example` to `.env.local` and fill in your Supabase project URL and anon key, then:
-
-```
+```bash
 npm install
 npm run dev
 ```

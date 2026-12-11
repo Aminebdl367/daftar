@@ -1,0 +1,82 @@
+"use client";
+import { useState } from "react";
+import Modal from "./Modal";
+import { supabase } from "@/lib/supabase";
+import { useI18n } from "@/lib/i18n";
+import { useApp } from "@/lib/app";
+import { fmt, monthLabel, isoDate } from "@/lib/utils";
+
+export function CollectModal({ line, month, onClose, onDone }) {
+  const { t, lang } = useI18n();
+  const { member, toast } = useApp();
+  const [amount, setAmount] = useState(line.g.fee);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function pay(method) {
+    setBusy(true); setErr("");
+    const { data, error } = await supabase.from("payments").insert({
+      centre_id: member.centre.id, student_id: line.s.id, group_id: line.g.id,
+      month, amount: Number(amount) || 0, method, paid_on: isoDate(),
+    }).select().single();
+    setBusy(false);
+    if (error) { setErr(error.message); return; }
+    toast(t.saved);
+    onDone({ ...line, p: data });
+  }
+
+  return (
+    <Modal title={`${t.collect} · ${line.s.name}`} onClose={onClose}>
+      <p className="lbl">{line.g.subject} · {monthLabel(month, lang)}</p>
+      <label className="f" htmlFor="amt">{t.amount} ({t.da})</label>
+      <input id="amt" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
+      {err && <p className="err">{err}</p>}
+      <div className="btns">
+        <button className="pri" disabled={busy} onClick={() => pay("cash")}>{t.cash}</button>
+        <button className="pri" disabled={busy} onClick={() => pay("chargily")}>{t.chargily}</button>
+        <button className="pri" disabled={busy} onClick={() => pay("baridimob")}>{t.baridimob}</button>
+      </div>
+      <div className="btns"><button onClick={onClose}>{t.cancel}</button></div>
+    </Modal>
+  );
+}
+
+export function ReceiptModal({ line, onClose, onCancelled }) {
+  const { t, lang } = useI18n();
+  const { member, toast } = useApp();
+  const p = line.p;
+  const methodName = { cash: t.cash, chargily: t.chargily, baridimob: t.baridimob }[p.method];
+  const text = [
+    t.receiptTitle,
+    `${member.centre.name}${member.centre.city ? " · " + member.centre.city : ""}`,
+    "",
+    `${t.student}: ${line.s.name}`,
+    `${t.group}: ${line.g.subject}`,
+    `${t.month}: ${monthLabel(p.month, lang)}`,
+    `${t.amount}: ${fmt(p.amount)} ${t.da}`,
+    `${t.method}: ${methodName}`,
+    `${t.date}: ${p.paid_on}`,
+    `${t.receiptNo} ${p.receipt_no}`,
+  ].join("\n");
+
+  async function cancelPayment() {
+    if (!window.confirm(t.confirmDelete)) return;
+    const { error } = await supabase.from("payments").delete().eq("id", p.id);
+    if (error) { toast(error.message); return; }
+    onCancelled({ ...line, p: null });
+  }
+
+  return (
+    <Modal title={t.receipt} onClose={onClose}>
+      <pre className="rc">{text}</pre>
+      <div className="btns no-print">
+        <button className="pri" onClick={() => navigator.clipboard?.writeText(text).then(() => toast(t.copied)).catch(() => {})}>{t.copy}</button>
+        <button onClick={() => window.print()}>{t.print}</button>
+        <button onClick={onClose}>{t.close}</button>
+      </div>
+      {member.role === "owner" && (
+        <div className="btns no-print"><button className="danger" onClick={cancelPayment}>{t.cancelPayment}</button></div>
+      )}
+    </Modal>
+  );
+}
