@@ -136,7 +136,8 @@ h3 .ic{color:var(--brandtx)}
 .emptybox-t{font-weight:700;margin:8px 0 0}
 .emptybox .lbl{margin:0 0 10px;max-width:34ch}
 .emptybox.compact{padding:8px 4px 4px}
-.illu{display:block}
+/* Drawings use fixed x positions: they must not inherit right-to-left from an Arabic page */
+.illu{display:block;direction:ltr}
 .i-ink{fill:var(--blue)}
 .i-soft{fill:var(--soft)}
 .i-card{fill:var(--card)}
