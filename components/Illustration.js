@@ -10,7 +10,7 @@ const scenes = {
       <rect className="i-line" x="16" y="10" width="128" height="82" rx="10" />
       <rect className="i-ink" x="20" y="14" width="120" height="74" rx="7" />
       <text className="i-chalk" x="32" y="40" fontSize="15" fontWeight="700">A b c</text>
-      <text className="i-chalk" x="128" y="40" fontSize="16" fontWeight="700" textAnchor="end" direction="rtl">أ ب ت</text>
+      <text className="i-chalk" x="128" y="40" fontSize="16" fontWeight="700" textAnchor="start" direction="rtl">أ ب ت</text>
       <text className="i-chalk" x="32" y="70" fontSize="14" fontWeight="500">1 + 2 = 3</text>
       <path className="i-chalk-s" d="M98 64l6 6 12-13" />
       <rect className="i-line" x="40" y="88" width="80" height="5" rx="2.5" />
